@@ -1,0 +1,7 @@
+file 'C:/Users/yenro/Downloads/wedding-generator-v4/wedding-generator/demo-output/panduan-penggunaan/tmp/01-hook.mp4'
+file 'C:/Users/yenro/Downloads/wedding-generator-v4/wedding-generator/demo-output/panduan-penggunaan/tmp/02-pilih-desain.mp4'
+file 'C:/Users/yenro/Downloads/wedding-generator-v4/wedding-generator/demo-output/panduan-penggunaan/tmp/03-isi-detail.mp4'
+file 'C:/Users/yenro/Downloads/wedding-generator-v4/wedding-generator/demo-output/panduan-penggunaan/tmp/04-personalisasi.mp4'
+file 'C:/Users/yenro/Downloads/wedding-generator-v4/wedding-generator/demo-output/panduan-penggunaan/tmp/05-pratinjau-simpan.mp4'
+file 'C:/Users/yenro/Downloads/wedding-generator-v4/wedding-generator/demo-output/panduan-penggunaan/tmp/06-terbitkan-bagikan.mp4'
+file 'C:/Users/yenro/Downloads/wedding-generator-v4/wedding-generator/demo-output/panduan-penggunaan/tmp/07-selesai.mp4'

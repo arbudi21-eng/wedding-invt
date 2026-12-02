@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920,height=1080">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0d0e12;color:#fff;font-family:Inter,system-ui,sans-serif}
+  .bg{position:absolute;inset:0;background:radial-gradient(900px 600px at 25% 40%,rgba(124,106,245,.22),transparent 60%),radial-gradient(700px 500px at 80% 70%,rgba(197,213,255,.14),transparent 60%),#0d0e12}
+  .wrap{position:relative;height:100%;display:grid;grid-template-columns:1fr 1.05fr;align-items:center;gap:70px;padding:0 120px;box-sizing:border-box}
+  .left{animation:enter .8s cubic-bezier(0.16,1,0.3,1) both}
+  h1{margin:0 0 18px;font-size:64px;line-height:1.08;font-weight:800;color:#c5d5ff}
+  p{margin:0 0 26px;font-size:30px;line-height:1.45;color:rgba(255,255,255,.78);max-width:620px}
+  .steps{display:grid;gap:14px}
+  .step{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:600;background:rgba(255,255,255,.06);padding:14px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.06)}
+  .num{width:34px;height:34px;border-radius:10px;background:rgba(124,106,245,.35);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+  .hero{animation:enter .8s cubic-bezier(0.16,1,0.3,1) .25s both;justify-self:end}
+  .shot{width:920px;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06);display:block}
+  @keyframes enter{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="wrap">
+    <div class="left">
+      <h1>Pratinjau &amp; simpan</h1>
+      <p>Lihat hasil undangan secara langsung, lalu simpan progres Anda dengan aman.</p>
+      <div class="steps">
+        <div class="step"><span class="num">1</span>Cek tampilan di pratinjau live</div>
+        <div class="step"><span class="num">2</span>Simpan draf kapan saja</div>
+        <div class="step"><span class="num">3</span>Lanjutkan pengeditan saat siap</div>
+      </div>
+    </div>
+    <div class="hero">
+      <img class="shot" src="../frames/shot-preview-cover.png" alt="Pratinjau undangan">
+    </div>
+  </div>
+</body>
+</html>

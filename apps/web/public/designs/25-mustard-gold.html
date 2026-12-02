@@ -182,11 +182,51 @@ footer{text-align:center;padding:3rem 1.5rem calc(3rem + env(safe-area-inset-bot
 
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
 .rv.in{opacity:1;transform:none}
+
+/* burger menu */
+.menu-btn{position:fixed;top:calc(1rem + env(safe-area-inset-top,0px));left:1rem;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid var(--line,rgba(0,0,0,.15));background:var(--bg,var(--paper,#fff));color:var(--ink,#222);cursor:pointer;display:grid;place-items:center;padding:0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.menu-btn i,.menu-btn i::before,.menu-btn i::after{display:block;width:18px;height:2px;background:currentColor;border-radius:2px;content:"";transition:transform .25s,opacity .25s}
+.menu-btn i{position:relative}.menu-btn i::before{position:absolute;top:-6px;left:0}.menu-btn i::after{position:absolute;top:6px;left:0}
+.menu-btn[aria-expanded="true"] i{background:transparent}.menu-btn[aria-expanded="true"] i::before{top:0;transform:rotate(45deg)}.menu-btn[aria-expanded="true"] i::after{top:0;transform:rotate(-45deg)}
+.menu-nav{position:fixed;top:calc(4rem + env(safe-area-inset-top,0px));left:1rem;z-index:60;min-width:200px;max-width:min(280px,calc(100vw - 2rem));padding:.6rem;background:var(--bg,var(--paper,#fff));color:var(--ink,#222);border:1px solid var(--line,rgba(0,0,0,.15));border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.12)}
+.menu-nav[hidden]{display:none}
+.menu-nav a{display:block;padding:.55rem .75rem;border-radius:8px;text-decoration:none;color:inherit;font:500 .9rem/1.3 var(--sans,system-ui,sans-serif);letter-spacing:.01em}
+.menu-nav a:hover,.menu-nav a:focus-visible{background:var(--line,rgba(0,0,0,.08));color:var(--clay,var(--gold,var(--accent,var(--ink,#222))));outline:none}
+body.locked .menu-btn,body.locked .menu-nav{display:none!important}
+@media(max-width:480px){.menu-nav{left:.75rem;right:.75rem;max-width:none}}
+@media print{.menu-btn,.menu-nav{display:none!important}}
+
+/* dock menu */
+#dock{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(.8rem + env(safe-area-inset-bottom,0px));display:flex;gap:.15rem;max-width:calc(100% - 1rem);overflow-x:auto;background:var(--bg,var(--paper,#fff));border:1px solid var(--line,rgba(0,0,0,.12));padding:.35rem;border-radius:99px;box-shadow:0 8px 28px rgba(0,0,0,.2);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#dock::-webkit-scrollbar{display:none}
+#dock[hidden]{display:none}
+#dock a{font:500 .6rem var(--sans,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;padding:.6rem .75rem;border-radius:99px;color:var(--ink,#222);text-decoration:none;white-space:nowrap}
+#dock a.on{background:var(--clay,var(--gold,var(--accent,var(--mocha,var(--ink,#222)))));color:var(--bg,#fff)}
+body.locked #dock{display:none!important}
+body.has-dock{padding-bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
+@media(max-width:480px){#dock a{padding:.55rem .6rem;letter-spacing:.05em}}
+@media print{#dock{display:none!important}}
 </style>
 </head>
 <body class="locked">
 
 <button id="music" aria-label="Toggle music"></button>
+
+<button id="menuBtn" class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menuNav"><i></i></button>
+<nav id="menuNav" class="menu-nav" hidden>
+  <a href="#hero" data-mid="hero"><span data-mnav="hero" data-id="Beranda" data-en="Home">Beranda</span></a>
+  <a href="#intro" data-mid="intro"><span data-mnav="intro" data-id="Cerita" data-en="Story">Cerita</span></a>
+  <a href="#man" data-mid="man"><span data-mnav="man" data-id="Mempelai Pria" data-en="Groom">Mempelai Pria</span></a>
+  <a href="#woman" data-mid="woman"><span data-mnav="woman" data-id="Mempelai Wanita" data-en="Bride">Mempelai Wanita</span></a>
+  <a href="#details" data-mid="details"><span data-mnav="details" data-id="Acara" data-en="Details">Acara</span></a>
+  <a href="#gallery" data-mid="gallery"><span data-mnav="gallery" data-id="Galeri" data-en="Gallery">Galeri</span></a>
+  <a href="#film" data-mid="film"><span data-mnav="film" data-id="Film" data-en="Film">Film</span></a>
+  <a href="#album" data-mid="album"><span data-mnav="album" data-id="Album" data-en="Album">Album</span></a>
+  <a href="#closing" data-mid="closing"><span data-mnav="closing" data-id="RSVP" data-en="RSVP">RSVP</span></a>
+  <a href="#wishes" data-mid="wishes"><span data-mnav="wishes" data-id="Ucapan" data-en="Wishes">Ucapan</span></a>
+  <a href="#gift" data-mid="gift"><span data-mnav="gift" data-id="Hadiah" data-en="Gift">Hadiah</span></a>
+</nav>
+<nav id="dock" class="dock" hidden></nav>
 <button id="lang" aria-label="Toggle language">ID</button>
 
 <div id="cover">
@@ -387,6 +427,33 @@ if(CFG.wishes.length){$('#wishes').hidden=false;CFG.wishes.forEach(w=>{const q=d
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.rv').forEach(e=>io.observe(e));
 
+
+/* burger menu */
+(()=>{const b=document.getElementById('menuBtn'),n=document.getElementById('menuNav');if(!b||!n)return;
+const close=()=>{b.setAttribute('aria-expanded','false');n.hidden=true};
+const open=()=>{b.setAttribute('aria-expanded','true');n.hidden=false};
+b.addEventListener('click',()=>n.hidden?open():close());
+n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>close()));
+document.addEventListener('click',e=>{if(!n.hidden&&!n.contains(e.target)&&e.target!==b&&!b.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!n.hidden){close();b.focus()}});
+const sync=()=>{const id=document.documentElement.lang==='id';b.setAttribute('aria-label',id?'Buka menu':'Open menu');n.querySelectorAll('[data-mnav]').forEach(s=>{s.textContent=id?s.dataset.id:s.dataset.en})};
+sync();new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+})();
+
+/* dock menu */
+(()=>{const n=document.getElementById('menuNav'),d=document.getElementById('dock');if(!n||!d)return;
+const sync=()=>{const id=document.documentElement.lang==='id';d.querySelectorAll('[data-mnav]').forEach(s=>{s.textContent=id?s.dataset.id:s.dataset.en})};
+const build=()=>{d.textContent='';n.querySelectorAll('a').forEach(a=>{const s=a.querySelector('[data-mnav]'),href=a.getAttribute('href');if(!s||!href)return;const b=document.createElement('a');b.href=href;b.dataset.mid=a.dataset.mid||'';const sp=document.createElement('span');sp.setAttribute('data-mnav',s.dataset.mnav||'');sp.dataset.id=s.dataset.id||s.textContent;sp.dataset.en=s.dataset.en||s.textContent;sp.textContent=s.textContent;b.append(sp);d.append(b)});sync()};
+let started=false;
+const start=()=>{if(started||!('IntersectionObserver'in window))return;started=true;
+const links=[...d.querySelectorAll('a')];
+const ob=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;links.forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;a.classList.toggle('on',on);if(on){const left=a.offsetLeft-(d.clientWidth-a.offsetWidth)/2;if(d.scrollTo)d.scrollTo({left:left,behavior:'smooth'})}})}),{rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>ob.observe(s))};
+const show=()=>{const locked=document.body.classList.contains('locked');d.hidden=locked;document.body.classList.toggle('has-dock',!locked);if(!locked)start()};
+build();show();
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+new MutationObserver(show).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
 parse();
 </script>
 </body>

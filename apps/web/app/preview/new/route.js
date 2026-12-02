@@ -10,7 +10,7 @@
 import { NextResponse } from 'next/server';
 import { DEFAULT_DESIGN, isDesignId } from '@/lib/designs';
 import { buildInvitationHtml } from '@/lib/preview';
-import { buildDateISO, normalizeContent } from '@/lib/draft';
+import { buildDateISO, normalizeContent, normalizeTextColors } from '@/lib/draft';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -20,6 +20,15 @@ function listParam(value) {
     .split('|')
     .map((s) => s.trim())
     .filter((s) => s && /^https?:\/\//i.test(s));
+}
+
+function jsonObjectParam(value) {
+  try {
+    const parsed = JSON.parse(String(value || ''));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 
 export async function GET(request) {
@@ -57,6 +66,8 @@ export async function GET(request) {
     music: { url: q('musicUrl') },
     host: q('host'),
     locale: q('locale') === 'en' ? 'en' : 'id',
+    slideshowBg: q('slideshowBg') === '1',
+    textColors: normalizeTextColors(jsonObjectParam(q('textColors'))),
     text: {
       hero: {
         en: { h: q('heroHEn'), hp: q('heroHPEn') },
@@ -123,36 +134,140 @@ export async function GET(request) {
     gfp: 'giftMessageId',
   };
 
+  // Per-text colours are saved as hex strings in content.textColors. The
+  // normalizer on the server has already dropped anything that is not a safe
+  // #rrggbb value, so this object is safe to embed in the injected script.
+  var colorKeys = {
+    h: 1, hp: 1, introH: 1, introP: 1,
+    manP: 1, manF: 1, womanP: 1, womanF: 1,
+    d: 1, gfp: 1,
+  };
+  var colorLabels = {
+    h: 'Warna judul undangan',
+    hp: 'Warna subjudul undangan',
+    introH: 'Warna judul sambutan',
+    introP: 'Warna isi sambutan',
+    manP: 'Warna kisah mempelai pria',
+    manF: 'Warna orang tua mempelai pria',
+    womanP: 'Warna kisah mempelai wanita',
+    womanF: 'Warna orang tua mempelai wanita',
+    d: 'Warna busana',
+    gfp: 'Warna pesan hadiah',
+  };
+  var initialColors = ${JSON.stringify(content.textColors)};
+
   var post = function (message) {
     try { parent.postMessage(message, '*'); } catch (_) {}
   };
 
+  var colorCss =
+    '.ed-color{position:absolute;top:-.45rem;right:-.45rem;z-index:30;width:1.35rem;height:1.35rem;' +
+    'padding:0;border:1px solid rgba(255,255,255,.85);border-radius:999px;background:#fff;cursor:pointer;' +
+    'box-shadow:0 2px 8px rgba(0,0,0,.4)}' +
+    '.ed-color::-webkit-color-swatch-wrapper{padding:2px}' +
+    '.ed-color::-webkit-color-swatch{border:0;border-radius:999px}' +
+    '.ed-color::-moz-color-swatch{border:0;border-radius:999px}';
+  var colorStyle = document.createElement('style');
+  colorStyle.textContent = colorCss;
+  document.head.appendChild(colorStyle);
+
+  function isColorKey(key) {
+    var k = String(key || '');
+    if (Object.prototype.hasOwnProperty.call(colorKeys, k)) return true;
+    var m = k.match(/^(sp|cp)\\.(\\d+)$/);
+    return Boolean(m && Number(m[2]) <= 19);
+  }
+
+  function colorLabel(key) {
+    if (colorLabels[key]) return colorLabels[key];
+    var m = String(key).match(/^(sp|cp)\\.(\\d+)$/);
+    if (m) return (m[1] === 'cp' ? 'Warna judul cerita ' : 'Warna cerita ') + (Number(m[2]) + 1);
+    return 'Warna teks';
+  }
+
+  function colorElements(key) {
+    var els = [];
+    var indexed = String(key).match(/^(sp|cp)\\.(\\d+)$/);
+    if (indexed) {
+      var el = document.querySelectorAll('.' + indexed[1])[Number(indexed[2])];
+      if (el) els.push(el);
+    } else {
+      document.querySelectorAll('[data-t="' + key + '"]').forEach(function (el) {
+        els.push(el);
+      });
+    }
+    return els;
+  }
+
+  function applyColor(key, value) {
+    var color = String(value || '').trim();
+    if (!isColorKey(key) || !/^#[0-9a-f]{6}$/i.test(color)) return;
+    color = color.toLowerCase();
+    colorElements(key).forEach(function (el) {
+      el.style.setProperty('color', color, 'important');
+    });
+    document.querySelectorAll('.ed-color[data-color-key="' + key + '"]').forEach(function (input) {
+      input.value = color;
+    });
+  }
+
+  function addColorControl(el, key) {
+    if (!el || !isColorKey(key) || el.querySelector('.ed-color')) return;
+    if (window.getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    var input = document.createElement('input');
+    input.type = 'color';
+    input.className = 'ed-color';
+    input.value = initialColors[key] || '#000000';
+    input.setAttribute('data-color-key', key);
+    var label = colorLabel(key);
+    input.setAttribute('aria-label', label);
+    input.title = label;
+    ['pointerdown', 'mousedown', 'click', 'dblclick', 'keydown'].forEach(function (type) {
+      input.addEventListener(type, function (e) {
+        e.stopPropagation();
+      });
+    });
+    input.addEventListener('input', function (e) {
+      e.stopPropagation();
+      applyColor(key, input.value);
+      post({ type: 'wed:color', key: key, value: input.value });
+    });
+    el.appendChild(input);
+    if (initialColors[key]) applyColor(key, initialColors[key]);
+  }
+
   document.querySelectorAll('[data-t]').forEach(function (el) {
-    var field = keys[el.getAttribute('data-t')];
+    var key = el.getAttribute('data-t');
+    var field = keys[key];
     if (!field) return;
+    if (window.getComputedStyle(el).position === 'static') el.style.position = 'relative';
     el.contentEditable = 'plaintext-only';
     el.classList.add('ed');
     el.addEventListener('input', function () {
       post({ type: 'wed:text', field: field, value: el.innerText.trim() });
     });
+    addColorControl(el, key);
   });
 
   // Story beats: .sp (paragraph) and .cp (caption) are created at runtime,
   // in document order — the same order as the story/captions lists.
-  var wireIndexed = function (selector, field) {
+  var wireIndexed = function (selector, field, prefix) {
     var i = 0;
     document.querySelectorAll(selector).forEach(function (el) {
       var index = i;
+      var key = prefix + '.' + index;
       i += 1;
+      if (window.getComputedStyle(el).position === 'static') el.style.position = 'relative';
       el.contentEditable = 'plaintext-only';
       el.classList.add('ed');
       el.addEventListener('input', function () {
         post({ type: 'wed:list-item', field: field, index: index, value: el.innerText.trim() });
       });
+      addColorControl(el, key);
     });
   };
-  wireIndexed('.sp', 'storyId');
-  wireIndexed('.cp', 'capsId');
+  wireIndexed('.sp', 'storyId', 'sp');
+  wireIndexed('.cp', 'capsId', 'cp');
 
   // ── Photo slots: overlay a "Ganti foto" button on every slot; clicking
   //    picks a file and posts it to the parent (structured clone). ──
@@ -166,6 +281,20 @@ export async function GET(request) {
   var style2 = document.createElement('style');
   style2.textContent = overlayCss;
   document.head.appendChild(style2);
+
+  function slotLabel(slot) {
+    if (slot === 'cover') return 'Ganti foto cover';
+    if (slot === 'man') return 'Ganti foto mempelai pria';
+    if (slot === 'woman') return 'Ganti foto mempelai wanita';
+    if (slot === 'hero') return 'Ganti foto hero';
+    if (slot === 'video') return 'Ganti video';
+    if (slot === 'music') return 'Ganti musik';
+    var m = slot.match(/^story(\\d+)$/);
+    if (m) return 'Ganti foto cerita ' + (Number(m[1]) + 1);
+    m = slot.match(/^album(\\d+)$/);
+    if (m) return 'Ganti foto album ' + (Number(m[1]) + 1);
+    return 'Ganti foto ' + slot;
+  }
 
   var slots = [];
   document.querySelectorAll('[data-photo="man"]').forEach(function (el) {
@@ -184,6 +313,10 @@ export async function GET(request) {
   });
   document.querySelectorAll('#mas .frame').forEach(function (el, i) {
     slots.push({ el: el, slot: 'album' + i });
+  });
+  // Open-invitation design: single gallery (.gr) → story slots.
+  document.querySelectorAll('.gr button').forEach(function (el, i) {
+    slots.push({ el: el, slot: 'story' + i });
   });
 
   var postBack = function (m) {
@@ -209,6 +342,14 @@ export async function GET(request) {
     if (!cover) return;
     cover.classList.toggle('open');
     document.body.classList.toggle('locked', !cover.classList.contains('open'));
+  });
+
+  // The parent echoes colour changes so every swatch for the same key stays
+  // in sync (a key can match more than one element in a design).
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!m || m.type !== 'wed:color-apply') return;
+    applyColor(m.key, m.value);
   });
 
   // Compress a photo in place: cap longest edge, re-encode as WebP/JPEG with
@@ -269,7 +410,7 @@ export async function GET(request) {
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ed-photo';
-    btn.textContent = 'Ganti foto';
+    btn.textContent = slotLabel(slot);
     btn.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();

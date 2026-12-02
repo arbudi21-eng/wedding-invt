@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { getClaims } from '@/lib/supabase/server';
 import { cleanLine, cleanUrl } from '@/lib/draft';
+import { isDevAccount } from '@/lib/dev';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = 'wedding-photos-2';
@@ -166,7 +167,7 @@ function contentWithAsset(existing, slot, kind, url) {
 }
 
 /** Verify the caller owns the invitation and return its current content. */
-async function readOwnedWedding(supabase, id, slot) {
+async function readOwnedWedding(supabase, id, slot, claims) {
   const { data, error } = await supabase
     .from('weddings')
     .select('content, status')
@@ -174,9 +175,7 @@ async function readOwnedWedding(supabase, id, slot) {
     .maybeSingle();
   if (error) return { error: { ok: false, slot, error: friendlyStorageError(error) } };
   if (!data) return { error: { ok: false, slot, error: 'Undangan tidak ditemukan.' } };
-  if (data.status === 'published') {
-    return { error: { ok: false, slot, error: 'Undangan yang sudah diterbitkan tidak dapat diubah.' } };
-  }
+  // Free SaaS: published invitations stay editable.
   return { data };
 }
 
@@ -230,7 +229,7 @@ export async function uploadAsset(prevState, formData) {
 
   // RLS: reading the row proves ownership; "not yours" looks identical to
   // "does not exist".
-  const { data: existing, error: ownershipError } = await readOwnedWedding(supabase, id, slot);
+  const { data: existing, error: ownershipError } = await readOwnedWedding(supabase, id, slot, claims);
   if (ownershipError) return ownershipError;
 
   const cleanExt = ext.replace(/[^a-z0-9]/g, '');
@@ -283,7 +282,7 @@ export async function prepareAssetUpload(prevState, formData) {
   const { supabase, claims } = await getClaims();
   if (!claims?.sub) return { ok: false, slot, error: 'Sesi habis. Masuk kembali.' };
 
-  const { data: existing, error: ownershipError } = await readOwnedWedding(supabase, id, slot);
+  const { data: existing, error: ownershipError } = await readOwnedWedding(supabase, id, slot, claims);
   if (ownershipError) return ownershipError;
 
   const path = `${claims.sub}/${id}/${slot}-${Date.now().toString(36)}.${ext.replace(/[^a-z0-9]/g, '')}`;
@@ -317,7 +316,7 @@ export async function saveAssetUrl(prevState, formData) {
   const { supabase, claims } = await getClaims();
   if (!claims?.sub) return { ok: false, slot, error: 'Sesi habis. Masuk kembali.' };
 
-  const { data: existing, error: ownershipError } = await readOwnedWedding(supabase, id, slot);
+  const { data: existing, error: ownershipError } = await readOwnedWedding(supabase, id, slot, claims);
   if (ownershipError) return ownershipError;
 
   const content = contentWithAsset(existing, slot, slotKind(slot), url);
@@ -348,9 +347,7 @@ export async function removeAsset(prevState, formData) {
 
   if (readError) return { ok: false, slot, error: friendlyStorageError(readError) };
   if (!existing) return { ok: false, slot, error: 'Undangan tidak ditemukan.' };
-  if (existing.status === 'published') {
-    return { ok: false, slot, error: 'Undangan yang sudah diterbitkan tidak dapat diubah.' };
-  }
+  // Free SaaS: published invitations stay editable.
 
   const content =
     existing.content && typeof existing.content === 'object' ? existing.content : {};

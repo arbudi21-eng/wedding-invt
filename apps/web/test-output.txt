@@ -1,0 +1,145 @@
+
+> wedding-web@0.1.0 test
+> node test/app.test.js
+
+=== designs ===
+  PASS: exactly 33 designs are offered
+  PASS: every listed design exists as designs/<id>.html and nothing is missing
+  PASS: design ids are unique
+  PASS: DEFAULT_DESIGN is a real design
+  PASS: design names resolve
+  PASS: unknown design name falls back to the id
+  PASS: database design constraint matches the id shape used by designs.js
+  PASS: every design id satisfies the database design constraint
+=== slug format ===
+  PASS: database slug constraint is exactly the shape in this test
+  PASS: database slug length bound matches the shortest slug makeSlug() can generate
+  PASS: SLUG_RE matches the SQL regex
+  PASS: makeSlug(["Amara","Dewa"]) -> amara-dewa-W2LKWC matches SLUG_RE
+  PASS: amara-dewa-W2LKWC fits the 10..64 length constraint
+  PASS: amara-dewa-W2LKWC does not start with a reserved prefix
+  PASS: makeSlug(["Renée","Zoë"]) -> renee-zoe-AUQ246 matches SLUG_RE
+  PASS: renee-zoe-AUQ246 fits the 10..64 length constraint
+  PASS: renee-zoe-AUQ246 does not start with a reserved prefix
+  PASS: makeSlug(["Müller","François"]) -> muller-francois-QR4JDN matches SLUG_RE
+  PASS: muller-francois-QR4JDN fits the 10..64 length constraint
+  PASS: muller-francois-QR4JDN does not start with a reserved prefix
+  PASS: makeSlug(["A","B"]) -> a-b-JGVBAV matches SLUG_RE
+  PASS: a-b-JGVBAV fits the 10..64 length constraint
+  PASS: a-b-JGVBAV does not start with a reserved prefix
+  PASS: makeSlug(["","Solo"]) -> solo-partner-EUJEDZ matches SLUG_RE
+  PASS: solo-partner-EUJEDZ fits the 10..64 length constraint
+  PASS: solo-partner-EUJEDZ does not start with a reserved prefix
+  PASS: makeSlug(["admin","Dewa"]) -> wedding-HW4PRR matches SLUG_RE
+  PASS: wedding-HW4PRR fits the 10..64 length constraint
+  PASS: wedding-HW4PRR does not start with a reserved prefix
+  PASS: makeSlug(["  spaced  ","names  "]) -> spaced-names-7U6BZR matches SLUG_RE
+  PASS: spaced-names-7U6BZR fits the 10..64 length constraint
+  PASS: spaced-names-7U6BZR does not start with a reserved prefix
+  PASS: makeSlug(["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"]) -> aaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbbbbbbbbbb-5XXFKX matches SLUG_RE
+  PASS: aaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbbbbbbbbbb-5XXFKX fits the 10..64 length constraint
+  PASS: aaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbbbbbbbbbb-5XXFKX does not start with a reserved prefix
+  PASS: makeSlug(["李","王"]) -> wedding-I3L5FM matches SLUG_RE
+  PASS: wedding-I3L5FM fits the 10..64 length constraint
+  PASS: wedding-I3L5FM does not start with a reserved prefix
+  PASS: diacritics are stripped before hashing the slug
+  PASS: a reserved name falls back to wedding-<random>
+  PASS: two empty names fall back to wedding-<random>
+  PASS: valid mixed-case slug is accepted
+  PASS: lowercase suffix is rejected
+  PASS: uppercase name part is rejected
+  PASS: digits 0/1 outside base32 are rejected
+  PASS: double hyphen is rejected
+  PASS: trailing segment is rejected
+=== cleaning ===
+  PASS: cleanLine strips control chars and collapses spaces
+  PASS: cleanLine caps length
+  PASS: cleanMultiline normalises newlines and squeezes blank lines
+  PASS: https URL survives
+  PASS: javascript: URL is rejected
+  PASS: data: URL is rejected
+  PASS: garbage URL is rejected
+  PASS: empty URL stays empty
+=== dates ===
+  PASS: date and time combine
+  PASS: missing time defaults to 10:00
+  PASS: invalid time falls back to 10:00
+  PASS: a date that does not exist is rejected
+  PASS: leap day in a leap year is accepted
+  PASS: leap day in a normal year is rejected
+  PASS: an empty date has no dateISO
+  PASS: a non-ISO date is rejected
+  PASS: splitDateISO returns the date
+  PASS: splitDateISO returns the time
+  PASS: formatDateISO renders a readable label
+  PASS: formatDateISO is empty without a date
+=== draftFromForm ===
+  PASS: names alone are enough to create a draft
+  PASS: first name is stored
+  PASS: second name is stored
+  PASS: an omitted date leaves dateISO empty
+  PASS: a missing design falls back to the default
+  PASS: locale defaults to Indonesian
+  PASS: missing names are rejected
+  PASS: the first missing name gets an inline error
+  PASS: the second missing name gets an inline error
+  PASS: a rejected form produces no content
+  PASS: an impossible date is rejected
+  PASS: the date error is attached to the date field
+  PASS: an empty date is still allowed for a draft
+  PASS: a complete form is accepted
+  PASS: the chosen design is kept
+  PASS: the chosen locale is kept
+  PASS: the date and time become a dateISO
+  PASS: venue text is collapsed
+  PASS: the maps URL is kept
+  PASS: the ceremony time is kept
+  PASS: blank lines split the story into beats
+  PASS: the Indonesian story is kept
+  PASS: the host is kept
+  PASS: gifts start empty in Phase 1
+  PASS: photos start empty in Phase 1
+  PASS: an unknown design cannot reach the database
+  PASS: an unknown locale falls back to Indonesian
+=== normalizeContent ===
+  PASS: a missing draft normalises to version 1
+  PASS: names are always a pair
+  PASS: a missing name is an empty string, not undefined
+  PASS: a missing locale defaults to Indonesian
+  PASS: missing story beats become an empty list
+  PASS: missing gifts become an empty list
+  PASS: venue is always an object
+  PASS: names are trimmed
+  PASS: a null name becomes an empty string
+  PASS: a non-string dateISO is coerced
+  PASS: a non-object venue becomes an empty object
+  PASS: an invalid time is dropped
+  PASS: a valid time is kept
+  PASS: non-string story entries are coerced or dropped
+  PASS: story entries are trimmed
+  PASS: gifts without a bank or account number are dropped
+  PASS: the surviving gift keeps its bank
+  PASS: photo lists stay lists
+  PASS: a valid locale is kept
+  PASS: the title joins both names
+  PASS: a single name is its own title
+  PASS: an empty draft has a safe title
+=== app wiring ===
+  PASS: no Supabase key is exposed to the browser via process.env.NEXT_PUBLIC_*
+  PASS: no code path loads a service_role key
+  PASS: the app has no browser Supabase client
+  PASS: sessions are verified with getClaims(), never auth.getSession()
+  PASS: proxy.js exports proxy() for Next 16
+  PASS: proxy.js does not export the old middleware() name
+  PASS: proxy guards both dashboard and build routes
+  PASS: both action modules exist
+  PASS: auth.js is a server action module
+  PASS: auth.js only exports async actions
+  PASS: weddings.js is a server action module
+  PASS: weddings.js only exports async actions
+  PASS: drafts are created through create_wedding()
+  PASS: the slug retry loop only retries unique violations
+  PASS: the slug retry loop is bounded
+  PASS: the app never inserts into weddings directly
+
+132 passed, 0 failed

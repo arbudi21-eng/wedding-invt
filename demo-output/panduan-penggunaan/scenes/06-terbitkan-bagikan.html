@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920,height=1080">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0d0e12;color:#fff;font-family:Inter,system-ui,sans-serif}
+  .bg{position:absolute;inset:0;background:radial-gradient(900px 600px at 75% 25%,rgba(251,191,36,.16),transparent 60%),radial-gradient(800px 500px at 20% 80%,rgba(74,222,128,.12),transparent 60%),#0d0e12}
+  .wrap{position:relative;height:100%;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:70px;padding:0 120px;box-sizing:border-box}
+  .left{animation:enter .8s cubic-bezier(0.16,1,0.3,1) both}
+  h1{margin:0 0 18px;font-size:62px;line-height:1.08;font-weight:800}
+  .accent{color:#fbbf24}
+  p{margin:0 0 22px;font-size:29px;line-height:1.45;color:rgba(255,255,255,.78);max-width:700px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px}
+  .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 18px}
+  .card h3{margin:0 0 6px;font-size:22px;font-weight:700;color:#fff}
+  .card p{margin:0;font-size:19px;line-height:1.4;color:rgba(255,255,255,.72)}
+  .note{margin-top:16px;display:inline-flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;background:rgba(242,139,130,.14);color:#f28b82;font-size:20px;font-weight:600}
+  .hero{animation:enter .8s cubic-bezier(0.16,1,0.3,1) .25s both;justify-self:end}
+  .shot{width:860px;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06);display:block}
+  @keyframes enter{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="wrap">
+    <div class="left">
+      <h1>Terbitkan &amp; <span class="accent">bagikan</span></h1>
+      <p>Setelah siap, terbitkan undangan dan kelola penyebarannya ke tamu.</p>
+      <div class="grid">
+        <div class="card"><h3>Terbitkan</h3><p>Bayar Rp 100.000 atau gunakan kode promo yang berlaku.</p></div>
+        <div class="card"><h3>Tautan publik</h3><p>Dapatkan link undangan untuk dibagikan ke tamu.</p></div>
+        <div class="card"><h3>Kirim WhatsApp</h3><p>Kirim undangan personal ke daftar tamu dengan mudah.</p></div>
+        <div class="card"><h3>Kelola tamu</h3><p>Pantau RSVP, kehadiran, dan ucapan dari tamu.</p></div>
+      </div>
+      <div class="note">Setelah terbit, undangan tidak dapat diubah lagi.</div>
+    </div>
+    <div class="hero">
+      <img class="shot" src="../frames/shot-home.png" alt="Bagikan undangan">
+    </div>
+  </div>
+</body>
+</html>

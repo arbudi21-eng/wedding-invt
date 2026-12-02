@@ -70,7 +70,9 @@ export function buildInvitationHtml({ design, content, slug = '' }) {
     video: normalized.video,
     host: normalized.host,
     music: normalized.music,
+    slideshowBg: normalized.slideshowBg,
     locale: normalized.locale,
+    textColors: normalized.textColors,
     text: normalized.text,
     couple: normalized.couple,
   };

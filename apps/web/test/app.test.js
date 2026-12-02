@@ -19,13 +19,16 @@ import {
 import {
   SLUG_RE,
   buildDateISO,
+  cleanColor,
   cleanLine,
   cleanMultiline,
   cleanUrl,
   draftFromForm,
   draftTitle,
   formatDateISO,
+  isTextColorKey,
   normalizeContent,
+  normalizeTextColors,
   splitDateISO,
 } from '../lib/draft.js';
 import { buildInvitationHtml, readDesignHtml, readWiring } from '../lib/preview.js';
@@ -80,7 +83,7 @@ const designFiles = fs
 
 const designIds = DESIGNS.map((d) => d.id).sort();
 
-eq(DESIGNS.length, 45, 'exactly 45 designs are offered');
+eq(DESIGNS.length, 47, 'exactly 47 designs are offered');
 eq(
   JSON.stringify(designIds),
   JSON.stringify(designFiles),
@@ -100,6 +103,39 @@ ok(
 ok(
   DESIGNS.every((design) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(design.id)),
   'every design id satisfies the database design constraint'
+);
+
+const menuStatus = designFiles.map((id) => {
+  const html = read(`designs/${id}.html`);
+  const nav = html.match(/<nav id="menuNav"[\s\S]*?<\/nav>/)?.[0] || '';
+  const broken = Array.from(nav.matchAll(/href="#([^"]+)"/g))
+    .filter((m) => !html.includes(`id="${m[1]}"`))
+    .map((m) => `${id}#${m[1]}`);
+  return {
+    id,
+    hasButton: html.includes('id="menuBtn"') && html.includes('class="menu-btn"'),
+    hasNav: Boolean(nav),
+    hasDock:
+      html.includes('id="dock"') &&
+      html.includes('#dock{') &&
+      /getElementById\('dock'\)|\$\('#dock'\)/.test(html),
+    broken,
+  };
+});
+eq(
+  menuStatus.filter((m) => !m.hasButton || !m.hasNav).map((m) => m.id).join(', '),
+  '',
+  'every design has a burger menu button and section nav'
+);
+eq(
+  menuStatus.filter((m) => !m.hasDock).map((m) => m.id).join(', '),
+  '',
+  'every design has the bottom dock menu (CSS, markup and script)'
+);
+eq(
+  menuStatus.flatMap((m) => m.broken).join(', '),
+  '',
+  'burger menu links point to real sections in every design'
 );
 
 // ------------------------------------------------------------------ slugs
@@ -241,6 +277,33 @@ eq(oddDesign.design, DEFAULT_DESIGN, 'an unknown design cannot reach the databas
 const oddLocale = draftFromForm(form({ bride: 'A', groom: 'B', locale: 'xx' }));
 eq(oddLocale.content.locale, 'id', 'an unknown locale falls back to Indonesian');
 
+// ------------------------------------------------------------- text colours
+
+console.log('=== text colours ===');
+
+eq(cleanColor('#ABC'), '#aabbcc', 'short hex colours expand to six digits');
+eq(cleanColor('#12ab34'), '#12ab34', 'six-digit hex colours are kept');
+eq(cleanColor('red'), '', 'CSS colour names are rejected');
+eq(cleanColor('#12345g; background:url(x)'), '', 'injection-looking colour values are rejected');
+ok(isTextColorKey('h'), 'known simple text keys accept colours');
+ok(isTextColorKey('sp.12'), 'indexed story keys accept colours');
+ok(isTextColorKey('cp.3'), 'indexed caption keys accept colours');
+ok(!isTextColorKey('date'), 'unwired keys cannot smuggle colours');
+ok(!isTextColorKey('sp.20'), 'indexed keys are capped');
+
+const colored = draftFromForm(
+  form({
+    bride: 'Amara',
+    groom: 'Dewa',
+    textColors: JSON.stringify({ h: '#aabbcc', hp: 'red', 'sp.0': '#123', bad: '#ff0000' }),
+  })
+);
+eq(colored.content.textColors.h, '#aabbcc', 'a valid colour survives the draft form');
+eq(colored.content.textColors['sp.0'], '#112233', 'indexed colours are normalised');
+eq(colored.content.textColors.hp, undefined, 'invalid colours are dropped');
+eq(colored.content.textColors.bad, undefined, 'unknown keys are dropped');
+eq(Object.keys(normalizeTextColors({ h: '#000000', cp: '#ffffff' })).length, 1, 'non-indexed unknown keys are dropped');
+
 // -------------------------------------------------------- normalizeContent
 
 console.log('=== normalizeContent ===');
@@ -267,6 +330,7 @@ const messy = normalizeContent({
     'junk',
   ],
   photos: { cover: 'x', story: ['a', 'b'] },
+  textColors: { introH: '#ABCDEF', introP: 'url(javascript:alert(1))' },
   locale: 'en',
 });
 eq(messy.names[0], 'Amara', 'names are trimmed');
@@ -281,6 +345,8 @@ eq(messy.gifts.length, 1, 'gifts without a bank or account number are dropped');
 eq(messy.gifts[0].bank, 'BCA', 'the surviving gift keeps its bank');
 eq(messy.photos.story.length, 2, 'photo lists stay lists');
 eq(messy.locale, 'en', 'a valid locale is kept');
+eq(messy.textColors.introH, '#abcdef', 'safe text colours survive normalisation');
+eq(messy.textColors.introP, undefined, 'unsafe text colours are dropped');
 
 eq(draftTitle({ names: ['Amara', 'Dewa'] }), 'Amara & Dewa', 'the title joins both names');
 eq(draftTitle({ names: ['Amara', ''] }), 'Amara', 'a single name is its own title');
@@ -373,6 +439,7 @@ const probeContent = {
     album: [],
   },
   video: { link: 'https://www.youtube.com/watch?v=ghZt2cILcCU', src: '' },
+  textColors: { h: '#123456', hp: '#abcdef', 'sp.0': '#fedcba' },
 };
 
 let scriptTotal = 0;
@@ -425,6 +492,158 @@ ok(
   'the photo-slot wiring is injected directly after the CFG patch'
 );
 
+const colorHtml = buildInvitationHtml({
+  design: DESIGNS[0].id,
+  content: { ...probeContent, textColors: { h: '#123456', hp: 'red', 'sp.0': '#abcdef' } },
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(colorHtml.includes('var colors={"h":"#123456","sp.0":"#abcdef"}'), 'saved text colours are injected into the invitation');
+ok(!colorHtml.includes('"hp":"red"'), 'unsafe colour values never reach the generated script');
+
+// Background media: one fixed, viewport-sized layer tinted with the design's
+// own --bg colour. A supplied playable video takes precedence over the
+// optional photo slideshow; a non-playable link falls back to the slideshow.
+const videoBgContent = {
+  ...probeContent,
+  video: { link: 'https://example.test/clip.mp4', src: '' },
+  slideshowBg: true,
+  photos: { cover: 'https://example.test/cover.jpg', story: ['https://example.test/story.jpg'] },
+};
+const videoBgHtml = buildInvitationHtml({
+  design: DESIGNS[0].id,
+  content: videoBgContent,
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(
+  videoBgHtml.includes('.media-bg{position:fixed'),
+  'background media uses one fixed (unscrollable) layer'
+);
+ok(
+  videoBgHtml.includes("document.body.classList.add('media-mode','media-video')"),
+  'a playable video toggles the media-mode + media-video classes'
+);
+ok(
+  videoBgHtml.includes("createElement('video')") &&
+    videoBgHtml.includes('v.muted=true') &&
+    videoBgHtml.includes('v.loop=true') &&
+    videoBgHtml.includes('v.playsInline=true'),
+  'direct video link becomes a muted, looping, inline <video> background'
+);
+ok(
+  !videoBgHtml.includes('media-slideshow'),
+  'a playable video takes precedence over the slideshow background'
+);
+ok(
+  /\.media-bg::after\{[^}]*background:var\(--bg/.test(videoBgHtml),
+  'video tint uses the design --bg colour instead of black'
+);
+
+const ytBgHtml = buildInvitationHtml({
+  design: DESIGNS[0].id,
+  content: {
+    ...probeContent,
+    video: { link: 'https://www.youtube.com/watch?v=ghZt2cILcCU', src: '' },
+  },
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(
+  ytBgHtml.includes('youtube.com/embed/ghZt2cILcCU') &&
+    ytBgHtml.includes('autoplay=1&mute=1&loop=1&playlist=ghZt2cILcCU'),
+  'YouTube link becomes a muted, looping, autoplaying background iframe'
+);
+ok(
+  ytBgHtml.includes("frame-src https://www.youtube.com https://www.youtube-nocookie.com"),
+  'CSP allows the YouTube background iframe'
+);
+
+const slideshowHtml = buildInvitationHtml({
+  design: DESIGNS[0].id,
+  content: {
+    ...probeContent,
+    video: { link: '', src: '' },
+    slideshowBg: true,
+    photos: { cover: 'https://example.test/cover.jpg', story: ['https://example.test/story.jpg'] },
+  },
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(
+  slideshowHtml.includes('.media-bg{position:fixed'),
+  'slideshow background uses one fixed (unscrollable) layer'
+);
+ok(
+  /\.media-bg::after\{[^}]*background:var\(--bg/.test(slideshowHtml),
+  'slideshow tint uses the design --bg colour instead of black'
+);
+ok(
+  slideshowHtml.includes("document.body.classList.add('media-mode','media-slideshow')") &&
+    !slideshowHtml.includes('media-bg media-video'),
+  'slideshow background is used only when no video was supplied'
+);
+ok(
+  !slideshowHtml.includes('body.media-mode section::before'),
+  'slideshow no longer adds scrolling per-section overlays'
+);
+
+// No video at all -> the Film section and its burger/dock links disappear.
+const noVideoHtml = buildInvitationHtml({
+  design: DESIGNS[0].id,
+  content: { ...probeContent, video: { link: '', src: '' } },
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(
+  noVideoHtml.includes('#film,a[href="#film"],[data-mid="film"]{display:none !important}'),
+  'Film section and menu links are hidden when no video was supplied'
+);
+
+// A link that cannot be played (e.g. Google Drive) still counts as a video:
+// the Film section stays, but the background falls back to the slideshow.
+const driveBgHtml = buildInvitationHtml({
+  design: DESIGNS[0].id,
+  content: {
+    ...probeContent,
+    video: { link: 'https://drive.google.com/file/d/abc123/view', src: '' },
+    slideshowBg: true,
+    photos: { cover: 'https://example.test/cover.jpg', story: [] },
+  },
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(
+  !driveBgHtml.includes('#film,a[href="#film"]'),
+  'a non-playable video link keeps the Film section'
+);
+ok(
+  driveBgHtml.includes('media-bg media-slideshow') && !driveBgHtml.includes('media-bg media-video'),
+  'a non-playable video link falls back to the slideshow background'
+);
+
+// The open-invitation design runs on its own EVENT object. Its built-in
+// background functions must be disabled so the shared media layer wins, and
+// its cover/closing sections need the scoped media-mode styling.
+const openHtml = buildInvitationHtml({
+  design: '29-open-invitation',
+  content: {
+    ...probeContent,
+    video: { link: '', src: '' },
+    slideshowBg: true,
+    photos: { cover: 'https://example.test/cover.jpg', story: [] },
+  },
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(
+  openHtml.includes('Object.assign(EVENT,') &&
+    openHtml.includes('"bgVideo":""') &&
+    openHtml.includes('"slideshowBg":false'),
+  'open-invitation background video/slideshow are delegated to the shared layer'
+);
+ok(
+  openHtml.includes('body.media-mode #cover::after'),
+  'open-invitation cover gets a dark scrim in media mode'
+);
+ok(
+  openHtml.includes('body.media-mode #thx{background:var(--green) !important}'),
+  'open-invitation closing section keeps its solid green field'
+);
+
 // ------------------------------------------------------- bundled templates
 
 console.log('=== bundled templates ===');
@@ -448,83 +667,69 @@ eq(
   'bundled wiring matches templates/wiring.js'
 );
 
-// ------------------------------------------------------- publish payments
+// --------------------------------------------------------- free publishing
 
-console.log('=== publish payments ===');
+console.log('=== free publishing ===');
 
 const publishAction = read('apps/web/app/actions/publish.js');
 const publishForm = read('apps/web/app/manage/[slug]/PublishForm.jsx');
 const managePage = read('apps/web/app/manage/[slug]/page.js');
-const dokuWebhook = read('apps/web/app/api/payments/doku/route.js');
-const dokuMcp = read('apps/web/lib/doku/mcp.js');
-const paymentsSql = read('database/0006_payments.sql');
+const signupPage = read('apps/web/app/signup/page.js');
+const guidePage = read('apps/web/app/panduan/page.js');
+const homePage = read('apps/web/app/page.js');
+const globalStyles = read('apps/web/app/globals.css');
 
-ok(publishAction.includes("from '@/lib/doku/mcp'"), 'publish actions use the DOKU MCP client');
 ok(
-  !publishAction.includes('@/lib/doku/snap'),
-  'publish actions no longer call the unverified SNAP client'
+  publishAction.includes('export async function publishInvitation(prevState, formData)'),
+  'publishing uses one free useActionState server action'
 );
 ok(
-  publishAction.includes('const PUBLISH_PRICE_IDR = 100000'),
-  'publishing costs one flat Rp 100.000'
+  publishAction.includes("update({ status: 'published', published_at:") &&
+    !publishAction.includes('payment_'),
+  'the publish action only marks the invitation published'
 );
 ok(
-  publishAction.includes("new Set(['SAGALA'])"),
-  'the promo value is validated only on the server'
+  publishAction.includes('revalidatePath(`/${slug}`)'),
+  'the public invitation is revalidated after publishing'
 );
 ok(
-  publishAction.includes('export async function createDokuPayment(prevState, formData)'),
-  'createDokuPayment matches the useActionState signature'
+  !/DOKU|QRIS|promo|pembayaran|bayar|Rp 100\.000|SAGALA/i.test(publishAction),
+  'no paid-flow text remains in the publish action'
 );
 ok(
-  publishAction.includes('export async function checkDokuPayment(prevState, formData)'),
-  'checkDokuPayment matches the useActionState signature'
-);
-ok(!publishForm.includes('SAGALA'), 'the promo code is not shipped in the client form');
-ok(!/dku_key_|api_key_/.test(publishForm), 'no DOKU key format is shipped to the browser');
-ok(
-  publishForm.includes('checkDokuPayment'),
-  'the client verifies payment through the authenticated action'
+  publishForm.includes("import { publishInvitation } from '@/app/actions/publish'") &&
+    publishForm.includes('Terbitkan gratis'),
+  'the manage page publishes with a free action'
 );
 ok(
-  publishForm.includes('type="button"') &&
-    publishForm.includes('onClick={handlePayment}') &&
-    publishForm.includes("formData.set('promoCode', '')"),
-  'a dedicated payment button works even when the promo field is empty'
+  !/DOKU|QRIS|promo|pembayaran|bayar|Rp 100\.000|checkDokuPayment/i.test(publishForm),
+  'no paid-flow text remains in the publish form'
 );
 ok(
-  publishForm.includes('Bayar Rp 100.000'),
-  'the always-available action is labelled as a payment'
+  managePage.includes('<PublishForm invitationId={wedding.id} />') &&
+    managePage.includes('<span>Gratis</span>'),
+  'the manage page offers free publishing'
 );
 ok(
-  publishForm.includes('onSubmit={handlePromoSubmit}') &&
-    publishForm.includes('Pakai kode promosi'),
-  'promo submission remains a separate, optional action'
+  !/payment_|DevSkipPublish|menunggu bayar|Satu pembayaran/i.test(managePage),
+  'the manage page no longer loads or displays payment state'
 );
-ok(publishForm.includes('<img'), 'the client renders the QRIS image');
-ok(publishForm.includes('Cek status pembayaran'), 'manual status check is available');
-ok(dokuMcp.includes('/^api_key_/i'), 'the MCP client rejects legacy key formats');
-ok(dokuMcp.includes('create_qris_payment'), 'the MCP client creates QRIS via the live tool');
+ok(!fs.existsSync(path.join(appRoot, 'components', 'Paywall.jsx')), 'the old paywall is removed');
 ok(
-  dokuMcp.includes('get_transaction_by_invoice_number'),
-  'the MCP client queries invoices via the live tool'
+  !fs.existsSync(path.join(appRoot, 'app/manage/[slug]/dev-skip-publish.jsx')),
+  'the dev-only payment skip is removed'
 );
-ok(!dokuWebhook.includes('@/lib/supabase'), 'the DOKU webhook never imports Supabase');
-ok(!dokuWebhook.includes("from('weddings')"), 'the DOKU webhook performs no database writes');
-ok(managePage.includes('payment_qr_content'), 'the manage page loads the saved QRIS');
+ok(!fs.existsSync(path.join(appRoot, 'lib/doku')), 'the DOKU client is removed');
 ok(
-  managePage.includes('paymentsReady'),
-  'the manage page degrades when the payment migration is missing'
-);
-ok(paymentsSql.includes('amount_idr = 100000'), 'the migration enforces the flat price');
-ok(
-  paymentsSql.includes('weddings_payment_invoice_key'),
-  'the migration enforces unique DOKU invoices'
+  !fs.existsSync(path.join(appRoot, 'app/api/payments')),
+  'the payment route handler is removed'
 );
 ok(
-  !/service_role/.test(publishAction + dokuMcp + dokuWebhook),
-  'no service_role key in any payment path'
+  !/pay|pembayaran|bayar|Rp 100\.000|promo/i.test(signupPage + guidePage + homePage),
+  'public copy describes free publishing'
 );
+ok(!/\.paywall/.test(globalStyles), 'unused paywall styles are removed');
+ok(!/service_role/.test(publishAction), 'no service_role key in the publish path');
 
 // ---------------------------------------------------------- music uploads
 

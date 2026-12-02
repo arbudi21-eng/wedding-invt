@@ -1058,51 +1058,6 @@ footer.foot {
   padding-top: 1rem;
 }
 
-.paywall {
-  display: grid;
-  gap: 1rem;
-}
-
-.paywall-tiers {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.paywall-tier {
-  display: grid;
-  gap: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  padding: 1.1rem 1.25rem;
-}
-
-.paywall-tier h3 {
-  margin: 0 0 0.2rem;
-}
-
-.paywall-tier p {
-  margin: 0;
-}
-
-.paywall-tier.is-featured {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.paywall-tier-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.paywall-success {
-  display: grid;
-  gap: 0.35rem;
-}
-
 .manage-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);

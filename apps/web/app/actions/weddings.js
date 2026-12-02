@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { getClaims } from '@/lib/supabase/server';
 import { makeSlug } from '@/lib/core';
 import { cleanLine, draftFromForm, SLUG_RE } from '@/lib/draft';
+import { isDevAccount } from '@/lib/dev';
 
 const MAX_SLUG_ATTEMPTS = 5;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,8 +66,6 @@ export async function saveDraft(prevState, formData) {
 
   const { supabase, claims } = await getClaims();
   if (!claims?.sub) return { errors: {}, error: 'Your session expired. Sign in again.' };
-
-  // Photos/uploads are owned by the stored content, never submitted by the
   // form — read the current row first and carry them forward, or this save
   // would wipe every uploaded photo and video.
   const { data: existing, error: readError } = await supabase
@@ -77,9 +76,7 @@ export async function saveDraft(prevState, formData) {
 
   if (readError) return { errors: {}, error: friendlyDbError(readError) };
   if (!existing) return { errors: {}, error: 'Invitation not found.' };
-  if (existing.status === 'published') {
-    return { errors: {}, error: 'Undangan yang sudah diterbitkan tidak dapat diubah.' };
-  }
+  // Free SaaS: published invitations stay editable.
 
   const merged = {
     ...parsed.content,

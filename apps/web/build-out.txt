@@ -1,0 +1,45 @@
+
+> wedding-web@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.mjs took 59ms
+- Experiments (use with caution):
+  · serverActions
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1292ms
+  Running TypeScript ...
+  Finished TypeScript in 3ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/7) ...
+  Generating static pages using 11 workers (1/7) 
+  Generating static pages using 11 workers (3/7) 
+  Generating static pages using 11 workers (5/7) 
+✓ Generating static pages using 11 workers (7/7) in 260ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /[slug]
+├ ƒ /admin/[slug]
+├ ƒ /api/payments/doku
+├ ƒ /api/slug
+├ ƒ /auth/callback
+├ ƒ /auth/signout
+├ ƒ /build/[id]
+├ ƒ /dashboard
+├ ƒ /login
+├ ƒ /manage/[slug]
+├ ƒ /preview/[id]
+├ ƒ /preview/new
+└ ○ /signup
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

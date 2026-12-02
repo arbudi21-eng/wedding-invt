@@ -31,6 +31,7 @@ export const DESIGNS = [
   { id: '27-lilac-romantic', name: 'Lilac Romantic' },
   { id: '28-ivory-berg', name: 'Ivory Berg' },
   { id: '29-teal-depth', name: 'Teal Depth' },
+  { id: '29-open-invitation', name: 'Open Invitation' },
   { id: '30-vintage-coral', name: 'Vintage Coral' },
   { id: '31-javanese-manuscript', name: 'Javanese Manuscript' },
   { id: '32-sacred-geometry', name: 'Sacred Geometry' },
@@ -47,6 +48,7 @@ export const DESIGNS = [
   { id: '43-bauhaus-blocks', name: 'Bauhaus Blocks' },
   { id: '44-aurora-glass', name: 'Aurora Glass' },
   { id: '45-zen-ink', name: 'Zen Ink' },
+  { id: '47-invita-classic', name: 'Invita Classic' },
 ];
 
 export const DEFAULT_DESIGN = '01-editorial-mocha';

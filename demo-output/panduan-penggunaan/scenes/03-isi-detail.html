@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920,height=1080">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0d0e12;color:#fff;font-family:Inter,system-ui,sans-serif}
+  .bg{position:absolute;inset:0;background:radial-gradient(900px 600px at 15% 25%,rgba(197,213,255,.18),transparent 60%),radial-gradient(800px 500px at 85% 75%,rgba(124,106,245,.22),transparent 60%),#0d0e12}
+  .wrap{position:relative;height:100%;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:70px;padding:0 120px;box-sizing:border-box}
+  .left{animation:enter .8s cubic-bezier(0.16,1,0.3,1) both}
+  h1{margin:0 0 18px;font-size:64px;line-height:1.08;font-weight:800;color:#c5d5ff}
+  p{margin:0 0 26px;font-size:30px;line-height:1.45;color:rgba(255,255,255,.78);max-width:640px}
+  .list{display:grid;gap:14px}
+  .item{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:600;color:#fff;background:rgba(255,255,255,.06);padding:14px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.06);width:max-content;max-width:640px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#7c6af5;box-shadow:0 0 0 6px rgba(124,106,245,.18)}
+  .hero{animation:enter .8s cubic-bezier(0.16,1,0.3,1) .25s both;justify-self:end}
+  .card{width:760px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .shot{width:100%;border-radius:14px;display:block;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .caption{margin-top:14px;font-size:20px;color:rgba(255,255,255,.6);text-align:center}
+  @keyframes enter{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="wrap">
+    <div class="left">
+      <h1>Isi detail acara</h1>
+      <p>Masuk ke akun Anda, lalu lengkapi informasi utama undangan dalam hitungan menit.</p>
+      <div class="list">
+        <div class="item"><span class="dot"></span>Nama mempelai pria &amp; wanita</div>
+        <div class="item"><span class="dot"></span>Tanggal &amp; waktu acara</div>
+        <div class="item"><span class="dot"></span>Tempat, alamat, dan tautan peta</div>
+        <div class="item"><span class="dot"></span>Jadwal akad dan resepsi</div>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="card">
+        <img class="shot" src="../frames/shot-login.png" alt="Halaman masuk">
+        <div class="caption">Masuk untuk membuat dan mengelola undangan Anda</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

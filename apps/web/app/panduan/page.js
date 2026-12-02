@@ -11,7 +11,7 @@ export const metadata = {
 const steps = [
   {
     title: 'Pilih desain',
-    body: 'Pilih 1 dari 45 desain. Setiap tema punya gaya unik — dari elegan, modern, hingga tradisional.',
+    body: 'Pilih 1 dari 47 desain. Setiap tema punya gaya unik — dari elegan, modern, hingga tradisional.',
   },
   {
     title: 'Masuk dan isi detail acara',
@@ -27,7 +27,7 @@ const steps = [
   },
   {
     title: 'Terbitkan dan bagikan',
-    body: 'Terbitkan undangan dengan pembayaran Rp 100.000 atau kode promo yang berlaku. Bagikan tautan publik, kirim undangan via WhatsApp, dan kelola RSVP serta ucapan tamu.',
+    body: 'Terbitkan undangan secara gratis saat sudah siap. Bagikan tautan publik, kirim undangan via WhatsApp, dan kelola RSVP serta ucapan tamu.',
   },
 ];
 

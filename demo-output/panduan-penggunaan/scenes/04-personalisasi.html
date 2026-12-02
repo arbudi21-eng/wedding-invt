@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920,height=1080">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0d0e12;color:#fff;font-family:Inter,system-ui,sans-serif}
+  .bg{position:absolute;inset:0;background:radial-gradient(900px 600px at 85% 30%,rgba(74,222,128,.14),transparent 60%),radial-gradient(800px 500px at 15% 75%,rgba(124,106,245,.2),transparent 60%),#0d0e12}
+  .wrap{position:relative;height:100%;display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:70px;padding:0 120px;box-sizing:border-box}
+  .left{animation:enter .8s cubic-bezier(0.16,1,0.3,1) both}
+  h1{margin:0 0 18px;font-size:64px;line-height:1.08;font-weight:800}
+  .accent{color:#4ade80}
+  p{margin:0 0 24px;font-size:30px;line-height:1.45;color:rgba(255,255,255,.78);max-width:640px}
+  .bullets{display:grid;gap:12px}
+  .b{display:flex;gap:12px;align-items:flex-start;font-size:23px;line-height:1.35;color:rgba(255,255,255,.9)}
+  .b b{color:#4ade80;font-weight:700}
+  .hero{animation:enter .8s cubic-bezier(0.16,1,0.3,1) .25s both;justify-self:end}
+  .shot{width:980px;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06);display:block}
+  @keyframes enter{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="wrap">
+    <div class="left">
+      <h1>Personalisasi <span class="accent">undangan</span></h1>
+      <p>Sesuaikan setiap bagian agar terasa personal dan berkesan.</p>
+      <div class="bullets">
+        <div class="b"><b>•</b><span><b>Edit teks langsung</b> di pratinjau live — judul, cerita, dan ucapan.</span></div>
+        <div class="b"><b>•</b><span><b>Unggah foto</b>, musik, dan video untuk memperkaya momen.</span></div>
+        <div class="b"><b>•</b><span><b>Lengkapi profil</b> mempelai pria &amp; wanita, termasuk foto dan keterangan.</span></div>
+      </div>
+    </div>
+    <div class="hero">
+      <img class="shot" src="../frames/shot-preview-couple.png" alt="Bagian mempelai pada undangan">
+    </div>
+  </div>
+</body>
+</html>

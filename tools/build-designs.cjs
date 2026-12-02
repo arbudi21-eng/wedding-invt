@@ -6,6 +6,8 @@
 // Usage: node tools/build-designs.cjs   (run from project root)
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
+const { MENU_CSS } = require('./add-burger-menu.cjs');
+const { DOCK_CSS } = require('./add-dock-menu.cjs');
 const base = fs.readFileSync(path.join(root, 'designs/01-editorial-mocha.html'), 'utf8');
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -17,7 +19,8 @@ const jsRaw = base.slice(base.indexOf('<script>') + 8, base.indexOf('</script>')
 let body = base.slice(base.indexOf('<body class="locked">'), base.indexOf('<script>'));
 const sw = (s, a, b) => { if (!s.includes(a)) throw new Error('template drift: ' + a); return s.replace(a, b); };
 body = sw(body, '<em>No. 01</em>', '<em>&amp;</em>');
-body = sw(body, '<section class="rv">\n  <h2 data-t="cd">', '<section class="rv det">\n  <h2 data-t="cd">');
+if (body.includes('<section id="details" class="rv">\n  <h2 data-t="cd">')) body = body.replace('<section id="details" class="rv">\n  <h2 data-t="cd">', '<section id="details" class="rv det">\n  <h2 data-t="cd">');
+else body = sw(body, '<section class="rv">\n  <h2 data-t="cd">', '<section class="rv det">\n  <h2 data-t="cd">');
 
 // ---------- modules ----------
 const BASE = `
@@ -283,7 +286,7 @@ D.forEach(d => {
   let gi = 0;
   const js = jsRaw.replace(/linear-gradient\(160deg,#[0-9a-f]{6},#[0-9a-f]{6}\)/gi, () => { const k = gi++; return `linear-gradient(160deg,${ladder[k % 7]},${ladder[(k + 3) % 7]})`; });
   if (gi !== 14) throw new Error('expected 14 gradients, got ' + gi);
-  const css = vars + BASE + COVER[a] + HERO[b] + FRAME[f] + RHYTHM[r].replace('${ORN}', orn);
+  const css = vars + BASE + COVER[a] + HERO[b] + FRAME[f] + RHYTHM[r].replace('${ORN}', orn) + MENU_CSS + DOCK_CSS;
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>

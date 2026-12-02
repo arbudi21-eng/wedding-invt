@@ -16,7 +16,7 @@ export default function SignupPage() {
             <p className="eyebrow">Free to start</p>
             <h1>Create your account</h1>
             <p className="muted">
-              Build the invitation first. You only pay when you publish it.
+              Build your invitation for free. Publish it for free whenever you're ready.
             </p>
           </div>
           <SignupForm />

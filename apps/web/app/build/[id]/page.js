@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import SiteHeader from '@/components/site-header';
 import { getClaims } from '@/lib/supabase/server';
+import { isDevAccount } from '@/lib/dev';
 import { normalizeContent } from '@/lib/draft';
 import DraftForm from './draft-form';
 
@@ -34,9 +35,7 @@ export default async function BuildPage({ params }) {
   }
   if (!wedding) notFound();
 
-  if (wedding.status === 'published') {
-    redirect(`/manage/${wedding.slug}`);
-  }
+  // Free SaaS: published invitations stay editable in the builder.
 
   const content = normalizeContent(wedding.content);
 

@@ -67,6 +67,62 @@ export function cleanTime(value) {
   return TIME_RE.test(s) ? s : '';
 }
 
+const HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const SIMPLE_COLOR_KEYS = new Set([
+  'h',
+  'hp',
+  'introH',
+  'introP',
+  'manP',
+  'manF',
+  'womanP',
+  'womanF',
+  'd',
+  'gfp',
+]);
+const INDEXED_COLOR_RE = /^(sp|cp)\.(\d+)$/;
+
+/** Accept only safe CSS hex colours — never arbitrary style text. */
+export function cleanColor(value) {
+  const s = cleanLine(value, 16);
+  if (!HEX_RE.test(s)) return '';
+  const hex = s.toLowerCase();
+  if (hex.length === 4) {
+    return '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+  }
+  return hex;
+}
+
+export function isTextColorKey(key) {
+  const k = text(key);
+  if (SIMPLE_COLOR_KEYS.has(k)) return true;
+  const match = k.match(INDEXED_COLOR_RE);
+  return Boolean(match && Number(match[2]) <= 19);
+}
+
+/** Normalise the per-text colour overrides stored in `content.textColors`. */
+export function normalizeTextColors(raw) {
+  const source = object(raw);
+  const out = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (!isTextColorKey(key)) continue;
+    const color = cleanColor(value);
+    if (color) out[key] = color;
+  }
+  return out;
+}
+
+function objectParam(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  const s = text(value).trim();
+  if (!s) return {};
+  try {
+    return object(JSON.parse(s));
+  } catch {
+    return {};
+  }
+}
+
 /** Only absolute http(s) URLs survive; anything else becomes ''. */
 export function cleanUrl(value) {
   const s = cleanLine(value, 500);
@@ -191,6 +247,8 @@ export function normalizeContent(raw) {
     music: { url: cleanUrl(music.url) },
     host: cleanLine(c.host, 80),
     locale: c.locale === 'en' ? 'en' : 'id',
+    slideshowBg: c.slideshowBg === true,
+    textColors: normalizeTextColors(c.textColors),
     text: {
       hero: {
         en: {
@@ -316,6 +374,8 @@ export function draftFromForm(formData) {
     music: { url: cleanUrl(formData.get('musicUrl')) },
     host: cleanLine(formData.get('host'), 80),
     locale,
+    slideshowBg: formData.get('slideshowBg') === '1',
+    textColors: normalizeTextColors(objectParam(formData.get('textColors'))),
     text: (() => {
       const text = (enKey, idKey, max) => {
         const en = cleanMultiline(formData.get(enKey), max);

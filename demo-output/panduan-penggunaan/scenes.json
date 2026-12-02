@@ -1,0 +1,52 @@
+{
+  "title": "Panduan Penggunaan Wed-Inv",
+  "size": { "width": 1920, "height": 1080 },
+  "scenes": [
+    {
+      "id": "01-hook",
+      "file": "scenes/01-hook.html",
+      "duration": 4,
+      "narration": "Buat undangan pernikahan digital yang indah, langsung dari browser Anda dengan Wed Inv."
+    },
+    {
+      "id": "02-pilih-desain",
+      "file": "scenes/02-pilih-desain.html",
+      "duration": 6,
+      "narration": "Pilih satu dari empat puluh lima desain. Setiap tema punya gaya unik, dari elegan, modern, sampai tradisional."
+    },
+    {
+      "id": "03-isi-detail",
+      "file": "scenes/03-isi-detail.html",
+      "duration": 6,
+      "narration": "Masuk, lalu isi detail acara: nama mempelai, tanggal, waktu, tempat, dan jadwal akad serta resepsi."
+    },
+    {
+      "id": "04-personalisasi",
+      "file": "scenes/04-personalisasi.html",
+      "duration": 8,
+      "narration": "Personalisasi undangan Anda. Edit teks langsung di pratinjau, unggah foto, musik, atau video, dan lengkapi bagian mempelai pria dan wanita."
+    },
+    {
+      "id": "05-pratinjau-simpan",
+      "file": "scenes/05-pratinjau-simpan.html",
+      "duration": 5,
+      "narration": "Lihat pratinjau langsung, simpan draf kapan saja, dan lanjutkan kapan pun Anda siap."
+    },
+    {
+      "id": "06-terbitkan-bagikan",
+      "file": "scenes/06-terbitkan-bagikan.html",
+      "duration": 8,
+      "narration": "Terbitkan undangan dengan pembayaran seratus ribu rupiah atau kode promo. Bagikan tautan, kirim undangan via WhatsApp, dan kelola RSVP serta ucapan tamu. Setelah terbit, undangan tidak dapat diubah."
+    },
+    {
+      "id": "07-selesai",
+      "file": "scenes/07-selesai.html",
+      "duration": 4,
+      "narration": "Siap dibagikan ke orang-orang tersayang. Mulai buat undangan Anda sekarang."
+    }
+  ],
+  "notes": {
+    "voice_suggestion": "id-ID-ArdiNeural or id-ID-GadisNeural (edge-tts). Rate -5% to +0% for clarity.",
+    "build": "Run ./build.sh (requires playwright/Chromium, edge-tts, ffmpeg)."
+  }
+}

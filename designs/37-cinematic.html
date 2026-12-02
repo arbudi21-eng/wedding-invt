@@ -141,6 +141,22 @@ h1,h2,h3{font-weight:300}h2{font-style:italic}
 .person-photo{position:relative;overflow:hidden;width:100%;aspect-ratio:3/4;background:var(--bg2)}
 .person-photo::after{content:"Your photo here";position:absolute;inset:auto 0 1rem;text-align:center;font-size:.8rem;color:var(--mute);opacity:.8}
 @media(max-width:760px){.couple,.couple.flip{grid-template-columns:1fr}.couple .who{order:2}.couple .person-photo{order:1;max-width:min(72vw,300px);margin-inline:auto}}
+
+/* burger menu */
+
+@media(max-width:480px){.menu-nav{left:.75rem;right:.75rem;max-width:none}}
+@media print{.menu-btn,.menu-nav{display:none!important}}
+
+/* dock menu */
+#dock{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(.8rem + env(safe-area-inset-bottom,0px));display:flex;gap:.15rem;max-width:calc(100% - 1rem);overflow-x:auto;background:var(--bg,var(--paper,#fff));border:1px solid var(--line,rgba(0,0,0,.12));padding:.35rem;border-radius:99px;box-shadow:0 8px 28px rgba(0,0,0,.2);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#dock::-webkit-scrollbar{display:none}
+#dock[hidden]{display:none}
+#dock a{font:500 .6rem var(--sans,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;padding:.6rem .75rem;border-radius:99px;color:var(--ink,#222);text-decoration:none;white-space:nowrap}
+#dock a.on{background:var(--clay,var(--gold,var(--accent,var(--mocha,var(--ink,#222)))));color:var(--bg,#fff)}
+body.locked #dock{display:none!important}
+body.has-dock{padding-bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
+@media(max-width:480px){#dock a{padding:.55rem .6rem;letter-spacing:.05em}}
+@media print{#dock{display:none!important}}
 </style>
 </head>
 <body class="locked">
@@ -154,6 +170,10 @@ h1,h2,h3{font-weight:300}h2{font-style:italic}
   </div>
 </div>
 
+
+<button id="menuBtn" class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menuNav"><i></i></button>
+
+<nav id="dock" class="dock" hidden></nav>
 <button id="lang" aria-label="Switch language">ID</button>
 <button id="music" aria-label="Play or pause music" title="Music"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></button>
 
@@ -188,7 +208,7 @@ h1,h2,h3{font-weight:300}h2{font-style:italic}
   </div>
 </section>
 
-<section class="rv">
+<section id="details" class="rv">
   <h2 data-t="cd">Counting down</h2>
   <div class="count" id="count"><div>0<small>days</small></div><div>0<small>hours</small></div><div>0<small>minutes</small></div><div>0<small>seconds</small></div></div>
   <div class="rows">
@@ -334,6 +354,33 @@ CFG.gifts.forEach(a=>{const r=document.createElement('div');r.className='acct';
   r.append(l,c);$('#giftlist').appendChild(r)});
 $('#lx').onclick=()=>{lb.hidden=true};lb.onclick=e=>{if(e.target===lb)lb.hidden=true};addEventListener('keydown',e=>{if(e.key==='Escape')lb.hidden=true});
 if(CFG.wishes.length){$('#wishes').hidden=false;CFG.wishes.forEach(w=>{const q=document.createElement('blockquote');q.className='wq';const p=document.createElement('p');p.textContent=w.t;const c=document.createElement('cite');c.textContent=w.n;q.append(p,c);$('#wl').appendChild(q)})}
+
+/* burger menu */
+(()=>{const b=document.getElementById('menuBtn'),n=document.getElementById('menuNav');if(!b||!n)return;
+const close=()=>{b.setAttribute('aria-expanded','false');n.hidden=true};
+const open=()=>{b.setAttribute('aria-expanded','true');n.hidden=false};
+b.addEventListener('click',()=>n.hidden?open():close());
+n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>close()));
+document.addEventListener('click',e=>{if(!n.hidden&&!n.contains(e.target)&&e.target!==b&&!b.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!n.hidden){close();b.focus()}});
+const sync=()=>{const id=document.documentElement.lang==='id';b.setAttribute('aria-label',id?'Buka menu':'Open menu');n.querySelectorAll('[data-mnav]').forEach(s=>{s.textContent=id?s.dataset.id:s.dataset.en})};
+sync();new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+})();
+
+/* dock menu */
+(()=>{const n=document.getElementById('menuNav'),d=document.getElementById('dock');if(!n||!d)return;
+const sync=()=>{const id=document.documentElement.lang==='id';d.querySelectorAll('[data-mnav]').forEach(s=>{s.textContent=id?s.dataset.id:s.dataset.en})};
+const build=()=>{d.textContent='';n.querySelectorAll('a').forEach(a=>{const s=a.querySelector('[data-mnav]'),href=a.getAttribute('href');if(!s||!href)return;const b=document.createElement('a');b.href=href;b.dataset.mid=a.dataset.mid||'';const sp=document.createElement('span');sp.setAttribute('data-mnav',s.dataset.mnav||'');sp.dataset.id=s.dataset.id||s.textContent;sp.dataset.en=s.dataset.en||s.textContent;sp.textContent=s.textContent;b.append(sp);d.append(b)});sync()};
+let started=false;
+const start=()=>{if(started||!('IntersectionObserver'in window))return;started=true;
+const links=[...d.querySelectorAll('a')];
+const ob=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;links.forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;a.classList.toggle('on',on);if(on){const left=a.offsetLeft-(d.clientWidth-a.offsetWidth)/2;if(d.scrollTo)d.scrollTo({left:left,behavior:'smooth'})}})}),{rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>ob.observe(s))};
+const show=()=>{const locked=document.body.classList.contains('locked');d.hidden=locked;document.body.classList.toggle('has-dock',!locked);if(!locked)start()};
+build();show();
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+new MutationObserver(show).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
 parse();
 </script>
 </body>

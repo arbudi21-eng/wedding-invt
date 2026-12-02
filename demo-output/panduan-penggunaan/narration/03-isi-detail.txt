@@ -1,0 +1,1 @@
+Masuk, lalu isi detail acara: nama mempelai, tanggal, waktu, tempat, dan jadwal akad serta resepsi.

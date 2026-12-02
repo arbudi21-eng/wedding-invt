@@ -39,5 +39,17 @@ export async function createClient() {
 export async function getClaims() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
-  return { supabase, claims: data?.claims ?? null, error };
+  const claims = data?.claims ?? null;
+  // Some Supabase JWTs omit `email` from the access-token claims. Fall back to
+  // getUser() so dev-account detection (and any email-based gating) stays
+  // reliable without changing every call site.
+  if (claims && !claims.email) {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData?.user?.email) claims.email = userData.user.email;
+    } catch {
+      // ignore — keep whatever claims we have
+    }
+  }
+  return { supabase, claims, error };
 }

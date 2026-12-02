@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from 'reac
 import { saveDraft } from '@/app/actions/weddings';
 import { uploadAsset } from '@/app/actions/photos';
 import { DESIGNS } from '@/lib/designs';
-import { splitDateISO } from '@/lib/draft';
+import { cleanColor, isTextColorKey, normalizeTextColors, splitDateISO } from '@/lib/draft';
 import AssetUpload from '@/components/AssetUpload';
 
 function FieldError({ message }) {
@@ -39,6 +39,7 @@ const FORM_KEYS = [
   'ceremony',
   'reception',
   'host',
+  'slideshowBg',
   'videoLink',
   'musicUrl',
   'gift1Bank',
@@ -110,7 +111,7 @@ const formValuesFromContent = (c) => {
   return values;
 };
 
-function buildPreviewUrl(formValues, edited, designId, photos, videoSrc) {
+function buildPreviewUrl(formValues, edited, designId, photos, videoSrc, textColors) {
   const params = new URLSearchParams();
   const set = (key, value) => {
     const s = String(value ?? '').trim();
@@ -129,6 +130,8 @@ function buildPreviewUrl(formValues, edited, designId, photos, videoSrc) {
   if (story.length) params.set('storyPhotos', story.join('|'));
   if (album.length) params.set('albumPhotos', album.join('|'));
   if (videoSrc) params.set('videoSrc', videoSrc);
+  const colors = textColors && typeof textColors === 'object' ? textColors : {};
+  if (Object.keys(colors).length) params.set('textColors', JSON.stringify(colors));
 
   // edit=1 turns on the contenteditable wiring injected by the preview route.
   params.set('edit', '1');
@@ -147,6 +150,7 @@ export default function DraftForm({ wedding, content }) {
   const timerRef = useRef(null);
   const intentRef = useRef('save');
   const editedRef = useRef(editedFromContent(content));
+  const textColorsRef = useRef(normalizeTextColors(content.textColors));
   const [, startUploadTransition] = useTransition();
 
   // Photo picked directly inside the preview template.
@@ -199,6 +203,13 @@ export default function DraftForm({ wedding, content }) {
     editedRef.current = edited;
   }, [edited]);
 
+  // Colour swatches in the preview post hex values back here; they are saved
+  // with the draft and replayed into both the live preview and public page.
+  const [textColors, setTextColors] = useState(() => normalizeTextColors(content.textColors));
+  useEffect(() => {
+    textColorsRef.current = textColors;
+  }, [textColors]);
+
   useEffect(() => {
     const onMessage = (event) => {
       if (frameRef.current && event.source !== frameRef.current.contentWindow) return;
@@ -213,6 +224,18 @@ export default function DraftForm({ wedding, content }) {
           lines[index] = String(m.value ?? '');
           return { ...prev, [m.field]: lines.slice(0, 20).join('\n') };
         });
+      } else if (m.type === 'wed:color' && typeof m.key === 'string' && isTextColorKey(m.key)) {
+        const color = cleanColor(m.value);
+        if (color) setTextColors((prev) => ({ ...prev, [m.key]: color }));
+      } else if (m.type === 'wed:color-apply' && typeof m.key === 'string' && isTextColorKey(m.key)) {
+        const color = cleanColor(m.value);
+        if (color) {
+          setTextColors((prev) => ({ ...prev, [m.key]: color }));
+          frameRef.current?.contentWindow?.postMessage(
+            { type: 'wed:color-apply', key: m.key, value: color },
+            '*'
+          );
+        }
       } else if (m.type === 'wed:pick' && typeof m.slot === 'string') {
         uploadFromTemplate(m.slot, m.file);
       }
@@ -244,7 +267,14 @@ export default function DraftForm({ wedding, content }) {
       const fd = new FormData(formRef.current);
       const designId = fd.get('design') ? String(fd.get('design')) : wedding.design;
       setPreviewUrl(
-        buildPreviewUrl(formValuesFrom(formRef.current), editedRef.current, designId, photosRef.current, videoSrcRef.current)
+        buildPreviewUrl(
+          formValuesFrom(formRef.current),
+          editedRef.current,
+          designId,
+          photosRef.current,
+          videoSrcRef.current,
+          textColorsRef.current
+        )
       );
     }, 450);
   };
@@ -253,7 +283,14 @@ export default function DraftForm({ wedding, content }) {
     if (!formRef.current) return previewUrl;
     const fd = new FormData(formRef.current);
     const designId = fd.get('design') ? String(fd.get('design')) : wedding.design;
-    return buildPreviewUrl(formValuesFrom(formRef.current), editedRef.current, designId, photosRef.current, videoSrcRef.current);
+    return buildPreviewUrl(
+      formValuesFrom(formRef.current),
+      editedRef.current,
+      designId,
+      photosRef.current,
+      videoSrcRef.current,
+      textColorsRef.current
+    );
   };
 
   const [previewUrl, setPreviewUrl] = useState(() =>
@@ -269,37 +306,12 @@ export default function DraftForm({ wedding, content }) {
         story: content.photos.story,
         album: content.photos.album,
       },
-      content.video.src || ''
+      content.video.src || '',
+      textColorsRef.current
     )
   );
 
-  const isPublished = wedding.status === 'published';
-
-  if (isPublished) {
-    return (
-      <section className="card stack" style={{ gap: '1rem', maxWidth: '48rem' }}>
-        <div className="section-title" style={{ marginBottom: 0 }}>
-          <h2>Undangan sudah diterbitkan</h2>
-          <span>Tidak dapat diubah</span>
-        </div>
-        <p className="muted" style={{ margin: 0 }}>
-          Undangan yang sudah diterbitkan tidak dapat diubah lagi. Anda masih bisa melihat
-          undangan dan mengelola tamu.
-        </p>
-        <div className="hero-actions" style={{ margin: 0 }}>
-          <Link className="button" href={`/${wedding.slug}`} target="_blank" rel="noreferrer">
-            Lihat undangan
-          </Link>
-          <Link className="button secondary" href={`/manage/${wedding.slug}`}>
-            Kelola undangan
-          </Link>
-          <Link className="button secondary" href={`/manage/${wedding.slug}/kirim`}>
-            Kirim undangan
-          </Link>
-        </div>
-      </section>
-    );
-  }
+  // Free SaaS: published invitations stay editable.
 
   const setUpload = (slot, url) => {
     if (slot === 'video') {
@@ -345,6 +357,8 @@ export default function DraftForm({ wedding, content }) {
         {Object.entries(edited).map(([key, value]) => (
           <input key={key} type="hidden" name={key} value={value} />
         ))}
+        {/* Colour choices from the preview swatches. */}
+        <input type="hidden" name="textColors" value={JSON.stringify(textColors)} />
 
         {state?.error ? (
           <p className="alert error" role="alert">
@@ -645,13 +659,23 @@ export default function DraftForm({ wedding, content }) {
           </div>
           <p className="inline-note" style={{ margin: 0 }}>
             Klik teks undangan di pratinjau di sebelah kanan — judul, sambutan, mempelai, kisah,
-            busana dan catatan hadiah — lalu ketik langsung di atasnya. Perubahan hanya tersimpan
-            saat Anda menekan{' '}
+            busana dan catatan hadiah — lalu ketik langsung di atasnya. Ikon warna kecil di samping
+            setiap teks mengubah warnanya. Perubahan hanya tersimpan saat Anda menekan{' '}
             <strong>Simpan draf</strong> atau <strong>Simpan &amp; lanjut →</strong>.
           </p>
         </section>
 
         <input type="hidden" name="host" value={content.host} />
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.75rem 0' }}>
+          <input
+            type="checkbox"
+            name="slideshowBg"
+            value="1"
+            defaultChecked={content.slideshowBg === true}
+          />
+          <span>Tampilkan slideshow foto sebagai background</span>
+        </label>
 
         <div className="form-footer">
           <button
@@ -701,7 +725,8 @@ export default function DraftForm({ wedding, content }) {
             />
           </div>
           <p className="inline-note" style={{ margin: '0.6rem 0 0' }}>
-            Teks di sini bisa diklik dan diketik langsung. Tersimpan saat Anda menekan simpan.
+            Teks di sini bisa diklik dan diketik langsung; ikon warna mengubah warna tiap teks.
+            Tersimpan saat Anda menekan simpan.
           </p>
         </div>
 

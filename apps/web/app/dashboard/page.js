@@ -4,6 +4,7 @@ import SiteHeader from '@/components/site-header';
 import { getClaims } from '@/lib/supabase/server';
 import { draftTitle, formatDateISO } from '@/lib/draft';
 import { designName } from '@/lib/designs';
+import { isDevAccount } from '@/lib/dev';
 import { pruneStaleDrafts } from '@/lib/cleanup';
 import NewInvitationForm from './new-invitation-form';
 import DeleteDraftButton from './delete-draft-button';
@@ -109,15 +110,12 @@ export default async function DashboardPage() {
                     </div>
                   </div>
                   <div className="draft-actions">
-                    {wedding.status === 'published' ? (
-                      <Link className="button small" href={`/${wedding.slug}`} target="_blank" rel="noreferrer">
-                        Lihat
-                      </Link>
-                    ) : (
-                      <Link className="button small" href={`/build/${wedding.id}`}>
-                        Edit
-                      </Link>
-                    )}
+                    <Link className="button small" href={`/build/${wedding.id}`}>
+                      Edit
+                    </Link>
+                    <Link className="button small secondary" href={`/${wedding.slug}`} target="_blank" rel="noreferrer">
+                      Lihat
+                    </Link>
                     <Link className="button small secondary" href={`/manage/${wedding.slug}`}>
                       Kelola
                     </Link>
