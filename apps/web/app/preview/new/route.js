@@ -46,12 +46,26 @@ export async function GET(request) {
     }))
     .filter((gift) => gift.bank && gift.no);
 
+  const hasEventParams = [1, 2].some((n) =>
+    ['Title', 'Time', 'Venue', 'Address', 'Map'].some((k) => q(`event${n}${k}`).trim())
+  );
+  const events = hasEventParams
+    ? [1, 2].map((n, i) => ({
+        title: q(`event${n}Title`).trim() || (i === 0 ? 'Pemberkatan Nikah' : 'Resepsi'),
+        time: q(`event${n}Time`).trim(),
+        venue: q(`event${n}Venue`).trim(),
+        address: q(`event${n}Address`).trim(),
+        map: q(`event${n}Map`).trim(),
+      }))
+    : undefined;
+
   const content = normalizeContent({
     version: 1,
     names: [q('bride').trim() || 'Partner 1', q('groom').trim() || 'Partner 2'],
     dateISO: buildDateISO(q('date'), q('time') || '10:00'),
     venue: { name: q('venueName'), address: q('venueAddress'), mapsUrl: q('venueMaps') },
     schedule: { ceremony: q('ceremony'), reception: q('reception') },
+    ...(events ? { events } : {}),
     dress: { en: q('dressEn'), id: q('dressId') },
     story: {
       en: q('storyEn').split('\n').map((s) => s.trim()).filter(Boolean),
@@ -99,7 +113,7 @@ export async function GET(request) {
     },
   });
 
-  const html = buildInvitationHtml({ design, content, slug: 'preview' });
+  const html = buildInvitationHtml({ design, content, slug: 'preview', preview: true });
   const editable = url.searchParams.get('edit') === '1';
 
   const EDIT_SCRIPT = `
@@ -297,26 +311,43 @@ export async function GET(request) {
   }
 
   var slots = [];
+  // slot -> [elements]. Kept so an uploaded photo can be applied in place
+  // without a reload, even for designs whose story/album DOM differs.
+  var photoTargets = Object.create(null);
+  function addPhotoTarget(el, slot) {
+    if (!el) return;
+    var list = photoTargets[slot] || (photoTargets[slot] = []);
+    if (list.indexOf(el) !== -1) return;
+    list.push(el);
+    slots.push({ el: el, slot: slot });
+  }
+
   document.querySelectorAll('[data-photo="man"]').forEach(function (el) {
-    slots.push({ el: el, slot: 'man' });
+    addPhotoTarget(el, 'man');
   });
   document.querySelectorAll('[data-photo="woman"]').forEach(function (el) {
-    slots.push({ el: el, slot: 'woman' });
+    addPhotoTarget(el, 'woman');
   });
   var cover = document.getElementById('cover');
-  if (cover) slots.push({ el: cover, slot: 'cover' });
+  if (cover) addPhotoTarget(cover, 'cover');
   document.querySelectorAll('.arch').forEach(function (el) {
-    slots.push({ el: el, slot: 'hero' });
+    addPhotoTarget(el, 'hero');
   });
-  document.querySelectorAll('#track .slide > .card').forEach(function (el, i) {
-    slots.push({ el: el, slot: 'story' + i });
+
+  // Story cards: designs render different inner wrappers, so pick the visual
+  // child when present and fall back to the card itself.
+  var storyInner = '.card, .story-img, .slide-img, .tl-img, .pcard';
+  document.querySelectorAll('#track > *').forEach(function (child, i) {
+    var el = child.querySelector(storyInner) || child;
+    addPhotoTarget(el, 'story' + i);
   });
-  document.querySelectorAll('#mas .frame').forEach(function (el, i) {
-    slots.push({ el: el, slot: 'album' + i });
+  // Album cards: use the card element itself.
+  document.querySelectorAll('#mas > *').forEach(function (el, i) {
+    addPhotoTarget(el, 'album' + i);
   });
-  // Open-invitation design: single gallery (.gr) → story slots.
-  document.querySelectorAll('.gr button').forEach(function (el, i) {
-    slots.push({ el: el, slot: 'story' + i });
+  // Open-invitation design: its gallery buttons are album slots.
+  document.querySelectorAll('.gr > button').forEach(function (el, i) {
+    addPhotoTarget(el, 'album' + i);
   });
 
   var postBack = function (m) {
@@ -327,11 +358,33 @@ export async function GET(request) {
   // mirror exactly what the real guest button does (remove scroll lock +
   // slide the cover up), so the editor preview shows the real content
   // immediately while the button keeps working for the visitor.
-  try {
-    document.body.classList.remove('locked');
-    var heroCover = document.getElementById('cover');
-    if (heroCover) heroCover.classList.add('open');
-  } catch (e) {}
+  var mainManaged = !!(document.getElementById('main') && document.getElementById('main').hasAttribute('hidden'));
+  function revealAll(open) {
+    // Force-reveal scroll-animated sections so the editor preview shows
+    // every element (designs use .rv/.in, .reveal/.show, [data-reveal], etc.).
+    document.querySelectorAll('.rv, .reveal, [data-reveal], .fade-up, .fade-in').forEach(function (el) {
+      if (open) { el.classList.add('in'); el.classList.add('show'); el.classList.add('visible'); el.style.opacity = '1'; el.style.transform = 'none'; }
+      else { el.classList.remove('in'); el.classList.remove('show'); el.classList.remove('visible'); el.style.opacity = ''; el.style.transform = ''; }
+    });
+  }
+  function revealCover(open) {
+    var cover = document.getElementById('cover');
+    var main = document.getElementById('main');
+    if (open) {
+      document.body.classList.remove('locked');
+      document.body.style.overflow = '';
+      if (cover) { cover.style.transition = 'none'; cover.classList.add('open'); cover.classList.add('go'); }
+      if (main) { main.hidden = false; main.classList.add('in'); }
+      revealAll(true);
+    } else {
+      document.body.classList.add('locked');
+      document.body.style.overflow = 'hidden';
+      if (cover) { cover.style.transition = ''; cover.classList.remove('open'); cover.classList.remove('go'); }
+      if (mainManaged && main) { main.hidden = true; main.classList.remove('in'); }
+      revealAll(false);
+    }
+  }
+  try { revealCover(true); } catch (e) {}
 
   // Let the editor toggle cover vs. invitation without a reload:
   // posts { type:'wed:toggle-cover' } from the parent; we flip it here.
@@ -340,8 +393,8 @@ export async function GET(request) {
     if (!m || m.type !== 'wed:toggle-cover') return;
     var cover = document.getElementById('cover');
     if (!cover) return;
-    cover.classList.toggle('open');
-    document.body.classList.toggle('locked', !cover.classList.contains('open'));
+    var isOpen = cover.classList.contains('open') || cover.classList.contains('go');
+    revealCover(!isOpen);
   });
 
   // The parent echoes colour changes so every swatch for the same key stays
@@ -500,38 +553,43 @@ export async function GET(request) {
       return;
     }
 
+    // Use the element list captured when the overlays were built, so this works
+    // for every design's story/album markup (not just .slide > .card/.frame).
+    var targets = photoTargets[slot] || [];
+
     if (slot === 'man' || slot === 'woman' || slot === 'hero') {
-      var photoSel = slot === 'hero' ? '.arch' : '[data-photo="' + slot + '"]';
-      document.querySelectorAll(photoSel).forEach(function (el) {
+      targets.forEach(function (el) {
         if (!url) { clearSlot(el, 'img'); return; }
         el.classList.add('has-photo');
         el.style.backgroundImage = "url('" + url + "')";
         el.style.backgroundSize = 'cover';
         el.style.backgroundPosition = 'center';
       });
+      if (!targets.length) postBack({ type: 'wed:photo-missing', slot: slot, url: url });
       return;
     }
 
-    var index = Number(String(slot).replace(/\D/g, ''));
-    if (isNaN(index)) return;
-    var selector = slot.indexOf('story') === 0 ? '#track .slide > .card' : '#mas .frame';
-    var el = document.querySelectorAll(selector)[index];
-    if (!el) return;
-    if (!url) { clearSlot(el, 'img'); return; }
-    var img = el.querySelector('img');
-    if (!img) {
-      img = document.createElement('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      el.appendChild(img);
-    }
-    img.src = url;
+    targets.forEach(function (el) {
+      if (!url) { clearSlot(el, 'img'); return; }
+      var img = el.querySelector('img');
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        el.appendChild(img);
+      }
+      img.src = url;
+    });
+    // The slot has no rendered element in this design/DOM state (e.g. a photo
+    // added beyond the current gallery) — the parent must rebuild the preview
+    // so the new image actually appears.
+    if (!targets.length) postBack({ type: 'wed:photo-missing', slot: slot, url: url });
   });
 })();
 </script>`;
 
   if (editable) {
-    html.html = html.html.replace(/<\/body>/i, EDIT_SCRIPT + '\n</body>');
+    html.html = html.html.replace(/<\/body>/i, () => EDIT_SCRIPT + '\n</body>');
   }
 
   return new NextResponse(html.html, {

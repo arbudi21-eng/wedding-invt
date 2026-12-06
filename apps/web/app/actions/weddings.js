@@ -95,14 +95,10 @@ export async function saveDraft(prevState, formData) {
           : '',
     },
     music: {
+      // The visible music field is the single source of truth: keep whatever
+      // the user typed (including clearing it). Uploaded files are written by
+      // `saveAssetUrl` and also flow through the field, so nothing is lost.
       ...(parsed.content && typeof parsed.content === 'object' ? parsed.content.music : {}),
-      url:
-        existing.content &&
-        typeof existing.content === 'object' &&
-        existing.content.music &&
-        typeof existing.content.music === 'object'
-          ? existing.content.music.url || ''
-          : '',
     },
   };
 

@@ -511,13 +511,13 @@ textarea {
 
 .build-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 3fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
 
 main:has(.build-grid) {
-  width: min(1440px, 100% - 2rem);
+  width: min(1560px, 100% - 2rem);
 }
 
 .live-preview .section-title {
@@ -1056,6 +1056,7 @@ footer.foot {
   flex-wrap: wrap;
   border-top: 1px solid var(--line);
   padding-top: 1rem;
+  margin-top: 0.25rem;
 }
 
 .manage-grid {

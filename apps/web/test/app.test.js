@@ -120,6 +120,10 @@ const menuStatus = designFiles.map((id) => {
       html.includes('#dock{') &&
       /getElementById\('dock'\)|\$\('#dock'\)/.test(html),
     broken,
+    navMode: html.match(/<body\b[^>]*data-nav="(burger|dock)"/)?.[1] || '',
+    hidesOther:
+      html.includes('body[data-nav="burger"] #dock{display:none!important}') &&
+      html.includes('body[data-nav="dock"] #menuBtn{display:none!important}'),
   };
 });
 eq(
@@ -136,6 +140,18 @@ eq(
   menuStatus.flatMap((m) => m.broken).join(', '),
   '',
   'burger menu links point to real sections in every design'
+);
+eq(
+  menuStatus
+    .filter((m) => !m.navMode || !m.hidesOther)
+    .map((m) => m.id)
+    .join(', '),
+  '',
+  'every design pins one nav mode and hides the other (burger xor dock)'
+);
+ok(
+  new Set(menuStatus.map((m) => m.navMode)).size === 2,
+  'both nav modes appear across the 47 designs'
 );
 
 // ------------------------------------------------------------------ slugs
@@ -642,6 +658,32 @@ ok(
 ok(
   openHtml.includes('body.media-mode #thx{background:var(--green) !important}'),
   'open-invitation closing section keeps its solid green field'
+);
+ok(
+  openHtml.includes('Hendaklah kamu saling mengasihi'),
+  'open-invitation keeps its baked-in sample verse while the hero quote is unfilled'
+);
+ok(
+  !openHtml.includes('"verse":{"text":""'),
+  'open-invitation never blanks the verse when the hero quote is empty'
+);
+ok(
+  openHtml.includes('id="hq" data-t="h"') && openHtml.includes('id="hr" data-t="hp"'),
+  'open-invitation quote and reference are wired to the hero text keys'
+);
+
+// A couple who actually filled in their hero quote gets it rendered as the verse.
+const openHeroHtml = buildInvitationHtml({
+  design: '29-open-invitation',
+  content: {
+    ...probeContent,
+    text: { hero: { en: { h: 'Our own words.', hp: 'Psalm 1:1' } } },
+  },
+  slug: 'eko-karto-K7DCHO',
+}).html;
+ok(
+  openHeroHtml.includes('"verse":{"text":"Our own words."'),
+  'open-invitation patches the verse when a hero quote is filled in'
 );
 
 // ------------------------------------------------------- bundled templates

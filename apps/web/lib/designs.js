@@ -31,7 +31,7 @@ export const DESIGNS = [
   { id: '27-lilac-romantic', name: 'Lilac Romantic' },
   { id: '28-ivory-berg', name: 'Ivory Berg' },
   { id: '29-teal-depth', name: 'Teal Depth' },
-  { id: '29-open-invitation', name: 'Open Invitation' },
+  { id: '29-open-invitation', name: 'Emerald Green' },
   { id: '30-vintage-coral', name: 'Vintage Coral' },
   { id: '31-javanese-manuscript', name: 'Javanese Manuscript' },
   { id: '32-sacred-geometry', name: 'Sacred Geometry' },

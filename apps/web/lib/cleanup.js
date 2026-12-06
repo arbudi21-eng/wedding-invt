@@ -7,7 +7,7 @@
 import { getClaims } from '@/lib/supabase/server';
 
 // Abandonment window, in days.
-const STALE_DAYS = 3;
+const STALE_DAYS = 30;
 const BUCKET = 'wedding-photos-2';
 
 /**

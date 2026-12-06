@@ -38,6 +38,16 @@ const FORM_KEYS = [
   'venueMaps',
   'ceremony',
   'reception',
+  'event1Title',
+  'event1Time',
+  'event1Venue',
+  'event1Address',
+  'event1Map',
+  'event2Title',
+  'event2Time',
+  'event2Venue',
+  'event2Address',
+  'event2Map',
   'host',
   'slideshowBg',
   'videoLink',
@@ -88,6 +98,9 @@ const editedFromContent = (c) => ({
 
 const formValuesFromContent = (c) => {
   const { date, time } = splitDateISO(c.dateISO);
+  const events = Array.isArray(c.events) && c.events.length >= 2 ? c.events : [];
+  const ev1 = events[0] || {};
+  const ev2 = events[1] || {};
   const values = {
     bride: c.names[0] || '',
     groom: c.names[1] || '',
@@ -99,9 +112,20 @@ const formValuesFromContent = (c) => {
     venueMaps: c.venue.mapsUrl,
     ceremony: c.schedule.ceremony,
     reception: c.schedule.reception,
+    event1Title: ev1.title || 'Pemberkatan Nikah',
+    event1Time: ev1.time || '',
+    event1Venue: ev1.venue || '',
+    event1Address: ev1.address || '',
+    event1Map: ev1.map || '',
+    event2Title: ev2.title || 'Resepsi',
+    event2Time: ev2.time || '',
+    event2Venue: ev2.venue || '',
+    event2Address: ev2.address || '',
+    event2Map: ev2.map || '',
     host: c.host,
     videoLink: c.video.link,
     musicUrl: c.music?.url || '',
+    slideshowBg: c.slideshowBg ? '1' : '',
   };
   (c.gifts || []).slice(0, 3).forEach((gift, index) => {
     values[`gift${index + 1}Bank`] = gift.bank;
@@ -238,6 +262,10 @@ export default function DraftForm({ wedding, content }) {
         }
       } else if (m.type === 'wed:pick' && typeof m.slot === 'string') {
         uploadFromTemplate(m.slot, m.file);
+      } else if (m.type === 'wed:photo-missing' && typeof m.slot === 'string') {
+        // The preview had no element for this slot, so rebuild it now that the
+        // uploaded photo is part of the draft.
+        refreshPreview();
       }
     };
     window.addEventListener('message', onMessage);
@@ -316,6 +344,7 @@ export default function DraftForm({ wedding, content }) {
   const setUpload = (slot, url) => {
     if (slot === 'video') {
       setVideoSrc(url);
+      refreshPreview();
     } else if (slot === 'music') {
       setMusicUrl(url);
       // Keep the visible text field (the single source of truth for the URL)
@@ -431,69 +460,94 @@ export default function DraftForm({ wedding, content }) {
           </div>
         </section>
 
-        <section className="card">
-          <div className="section-title">
-            <h2>Hari Acara</h2>
-            <span>Tempat dan waktu</span>
-          </div>
-
-          <div className="stack">
-            <div className="field">
-              <label htmlFor="venue-name">Nama tempat</label>
-              <input
-                id="venue-name"
-                name="venueName"
-                defaultValue={content.venue.name}
-                maxLength={120}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="venue-address">Alamat tempat</label>
-              <textarea
-                id="venue-address"
-                name="venueAddress"
-                defaultValue={content.venue.address}
-                maxLength={240}
-                rows={2}
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="venue-maps">Tautan Google Maps</label>
-              <input
-                id="venue-maps"
-                name="venueMaps"
-                type="url"
-                defaultValue={content.venue.mapsUrl}
-                placeholder="https://maps.google.com/…"
-              />
-              <span className="hint">Kosongkan untuk mencari dengan nama tempat saja.</span>
-            </div>
-
-            <div className="row">
-              <div className="field">
-                <label htmlFor="ceremony">Akad</label>
-                <input
-                  id="ceremony"
-                  name="ceremony"
-                  type="time"
-                  defaultValue={content.schedule.ceremony}
-                />
-              </div>
-
-              <div className="field">
-                <label htmlFor="reception">Resepsi</label>
-                <input
-                  id="reception"
-                  name="reception"
-                  type="time"
-                  defaultValue={content.schedule.reception}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+        {(() => {
+          const events =
+            Array.isArray(content.events) && content.events.length >= 2
+              ? content.events
+              : [
+                  {
+                    title: 'Pemberkatan Nikah',
+                    time: content.schedule?.ceremony
+                      ? `Pukul ${content.schedule.ceremony}`
+                      : '',
+                    venue: content.venue?.name || '',
+                    address: content.venue?.address || '',
+                    map: content.venue?.mapsUrl || '',
+                  },
+                  {
+                    title: 'Resepsi',
+                    time: content.schedule?.reception
+                      ? `Pukul ${content.schedule.reception} - Selesai`
+                      : '',
+                    venue: content.venue?.name || '',
+                    address: content.venue?.address || '',
+                    map: content.venue?.mapsUrl || '',
+                  },
+                ];
+          const labels = ['Pemberkatan Nikah', 'Resepsi'];
+          return [0, 1].map((i) => {
+            const ev = events[i] || {};
+            const n = i + 1;
+            return (
+              <section className="card" key={`event-${n}`}>
+                <div className="section-title">
+                  <h2>{labels[i]}</h2>
+                  <span>{i === 0 ? 'Akad / pemberkatan' : 'Resepsi pernikahan'}</span>
+                </div>
+                <div className="stack">
+                  <input
+                    type="hidden"
+                    name={`event${n}Title`}
+                    value={ev.title || labels[i]}
+                    readOnly
+                  />
+                  <div className="field">
+                    <label htmlFor={`event${n}Time`}>Waktu</label>
+                    <input
+                      id={`event${n}Time`}
+                      name={`event${n}Time`}
+                      defaultValue={ev.time || ''}
+                      placeholder={i === 0 ? 'Pukul 10.00' : 'Pukul 12.00 - Selesai'}
+                      maxLength={40}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`event${n}Venue`}>Nama tempat</label>
+                    <input
+                      id={`event${n}Venue`}
+                      name={`event${n}Venue`}
+                      defaultValue={ev.venue || ''}
+                      maxLength={120}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`event${n}Address`}>Alamat tempat</label>
+                    <textarea
+                      id={`event${n}Address`}
+                      name={`event${n}Address`}
+                      defaultValue={ev.address || ''}
+                      maxLength={240}
+                      rows={2}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`event${n}Map`}>Tautan Google Maps</label>
+                    <input
+                      id={`event${n}Map`}
+                      name={`event${n}Map`}
+                      type="url"
+                      defaultValue={ev.map || ''}
+                      placeholder="https://maps.google.com/..."
+                    />
+                    <span className="hint">
+                      Kosongkan untuk mencari dengan nama tempat saja.
+                    </span>
+                  </div>
+                </div>
+              </section>
+            );
+          });
+        })()}
 
         <section className="card">
           <div className="section-title">
@@ -558,6 +612,16 @@ export default function DraftForm({ wedding, content }) {
               currentUrl={videoSrc}
               onUploaded={setUpload}
             />
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <input
+                type="checkbox"
+                name="slideshowBg"
+                value="1"
+                defaultChecked={content.slideshowBg === true}
+              />
+              <span>Tampilkan slideshow foto sebagai background</span>
+            </label>
           </div>
         </section>
 
@@ -666,16 +730,6 @@ export default function DraftForm({ wedding, content }) {
         </section>
 
         <input type="hidden" name="host" value={content.host} />
-
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.75rem 0' }}>
-          <input
-            type="checkbox"
-            name="slideshowBg"
-            value="1"
-            defaultChecked={content.slideshowBg === true}
-          />
-          <span>Tampilkan slideshow foto sebagai background</span>
-        </label>
 
         <div className="form-footer">
           <button

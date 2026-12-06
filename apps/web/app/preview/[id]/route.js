@@ -39,7 +39,7 @@ export async function GET(request, { params }) {
   }
 
   const design = isDesignId(wedding.design) ? wedding.design : '01-editorial-mocha';
-  const html = buildInvitationHtml({ design, content: wedding.content, slug: wedding.slug });
+  const html = buildInvitationHtml({ design, content: wedding.content, slug: wedding.slug, preview: true });
 
   return new NextResponse(html.html, {
     headers: {

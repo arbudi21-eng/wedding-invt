@@ -208,19 +208,75 @@ export function normalizeContent(raw) {
   const mirror = (a, b) => (a.length ? a : b);
   const mirrorText = (a, b) => a || b;
 
+  const rawEvents = Array.isArray(c.events) ? c.events : [];
+  // When a draft carries its own events[], those fields are authoritative: an
+  // empty venue/address/map means the user cleared it. Only the title falls
+  // back to the canonical label so the section keeps a heading.
+  const normEvent = (e, fb) => {
+    const o = object(e);
+    return {
+      title: cleanLine(o.title, 80) || fb.title,
+      time: cleanLine(o.time, 40),
+      venue: cleanLine(o.venue, 120),
+      address: cleanMultiline(o.address, 240),
+      map: cleanUrl(o.map),
+    };
+  };
+  const fallbackEvents = [
+    {
+      title: 'Pemberkatan Nikah',
+      time: cleanTime(schedule.ceremony) ? `Pukul ${cleanTime(schedule.ceremony)}` : '',
+      venue: cleanLine(venue.name, 120),
+      address: cleanMultiline(venue.address, 240),
+      map: cleanUrl(venue.mapsUrl),
+    },
+    {
+      title: 'Resepsi',
+      time: cleanTime(schedule.reception) ? `Pukul ${cleanTime(schedule.reception)} - Selesai` : '',
+      venue: cleanLine(venue.name, 120),
+      address: cleanMultiline(venue.address, 240),
+      map: cleanUrl(venue.mapsUrl),
+    },
+  ];
+  const hasRawEvents = rawEvents.length > 0;
+  const events = hasRawEvents
+    ? fallbackEvents.map((fb, i) => normEvent(rawEvents[i], fb))
+    : fallbackEvents;
+
+  const pickHM = (s) => {
+    const m = String(s || '').match(/(\d{1,2})[:.](\d{2})/);
+    return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+  };
+  // events[] is authoritative: when it is present, the legacy venue/schedule
+  // view is derived from it. Otherwise fall back to the old flat fields.
+  const venueOut = hasRawEvents
+    ? {
+        name: events[0]?.venue || events[1]?.venue || '',
+        address: events[0]?.address || events[1]?.address || '',
+        mapsUrl: events[0]?.map || events[1]?.map || '',
+      }
+    : {
+        name: cleanLine(venue.name, 120),
+        address: cleanMultiline(venue.address, 240),
+        mapsUrl: cleanUrl(venue.mapsUrl),
+      };
+  const scheduleOut = hasRawEvents
+    ? {
+        ceremony: pickHM(events[0]?.time),
+        reception: pickHM(events[1]?.time),
+      }
+    : {
+        ceremony: cleanTime(schedule.ceremony),
+        reception: cleanTime(schedule.reception),
+      };
+
   return {
     version: 1,
     names: [cleanLine(names[0], 60), cleanLine(names[1], 60)],
     dateISO: text(c.dateISO),
-    venue: {
-      name: cleanLine(venue.name, 120),
-      address: cleanMultiline(venue.address, 240),
-      mapsUrl: cleanUrl(venue.mapsUrl),
-    },
-    schedule: {
-      ceremony: cleanTime(schedule.ceremony),
-      reception: cleanTime(schedule.reception),
-    },
+    venue: venueOut,
+    schedule: scheduleOut,
+    events,
     dress: {
       en: mirrorText(dressEn, dressId),
       id: mirrorText(dressId, dressEn),
@@ -339,15 +395,76 @@ export function draftFromForm(formData) {
     version: 1,
     names: [bride, groom],
     dateISO,
-    venue: {
-      name: cleanLine(formData.get('venueName'), 120),
-      address: cleanMultiline(formData.get('venueAddress'), 240),
-      mapsUrl: cleanUrl(formData.get('venueMaps')),
-    },
-    schedule: {
-      ceremony: cleanTime(formData.get('ceremony')),
-      reception: cleanTime(formData.get('reception')),
-    },
+    ...(() => {
+      const hasNewEvents =
+        formData.has('event1Title') ||
+        formData.has('event1Time') ||
+        formData.has('event1Venue') ||
+        formData.has('event1Address') ||
+        formData.has('event1Map') ||
+        formData.has('event2Title') ||
+        formData.has('event2Time') ||
+        formData.has('event2Venue') ||
+        formData.has('event2Address') ||
+        formData.has('event2Map');
+      const oldVenue = {
+        name: cleanLine(formData.get('venueName'), 120),
+        address: cleanMultiline(formData.get('venueAddress'), 240),
+        mapsUrl: cleanUrl(formData.get('venueMaps')),
+      };
+      const oldSchedule = {
+        ceremony: cleanTime(formData.get('ceremony')),
+        reception: cleanTime(formData.get('reception')),
+      };
+      const fallbackEvents = [
+        {
+          title: 'Pemberkatan Nikah',
+          time: oldSchedule.ceremony ? `Pukul ${oldSchedule.ceremony}` : '',
+          venue: oldVenue.name,
+          address: oldVenue.address,
+          map: oldVenue.mapsUrl,
+        },
+        {
+          title: 'Resepsi',
+          time: oldSchedule.reception ? `Pukul ${oldSchedule.reception} - Selesai` : '',
+          venue: oldVenue.name,
+          address: oldVenue.address,
+          map: oldVenue.mapsUrl,
+        },
+      ];
+      const events = hasNewEvents
+        ? [1, 2].map((n, i) => {
+            const fb = fallbackEvents[i];
+            return {
+              title: cleanLine(formData.get(`event${n}Title`), 80) || fb.title,
+              time: cleanLine(formData.get(`event${n}Time`), 40) || fb.time,
+              venue: cleanLine(formData.get(`event${n}Venue`), 120) || fb.venue,
+              address: cleanMultiline(formData.get(`event${n}Address`), 240) || fb.address,
+              map: cleanUrl(formData.get(`event${n}Map`)) || fb.map,
+            };
+          })
+        : fallbackEvents;
+      // Backcompat for designs/data that still read venue/schedule: derive
+      // them from the new per-event fields when the old fields are absent.
+      const pickHM = (s) => {
+        const m = String(s || '').match(/(\d{1,2})[:.](\d{2})/);
+        return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+      };
+      const venue = hasNewEvents
+        ? {
+            name: events[0].venue || events[1].venue || '',
+            address: events[0].address || events[1].address || '',
+            mapsUrl: events[0].map || events[1].map || '',
+          }
+        : oldVenue;
+      const schedule = hasNewEvents
+        ? {
+            ceremony: pickHM(events[0].time),
+            reception: pickHM(events[1].time),
+          }
+        : oldSchedule;
+      return { venue, schedule, events };
+    })(),
     dress: (() => {
       const en = cleanMultiline(formData.get('dressEn'), 600);
       const id = cleanMultiline(formData.get('dressId'), 600);

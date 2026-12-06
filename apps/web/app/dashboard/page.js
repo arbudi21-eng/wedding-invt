@@ -50,7 +50,7 @@ export default async function DashboardPage() {
         {pruned > 0 ? (
           <section className="alert notice" role="status" style={{ marginBottom: '1.25rem' }}>
             {pruned} {pruned === 1 ? 'draf lama' : 'draf lama'} yang tidak diterbitkan lebih dari
-            3 hari telah otomatis dihapus beserta foto-fotonya.
+            1 bulan telah otomatis dihapus beserta foto-fotonya.
           </section>
         ) : null}
 
@@ -66,7 +66,7 @@ export default async function DashboardPage() {
           </p>
         </div>
         <p className="muted small" style={{ marginBottom: '1rem' }}>
-          Draf yang tidak diterbitkan dalam <strong>3 hari</strong> akan otomatis dihapus
+          Draf yang tidak diterbitkan dalam <strong>1 bulan</strong> akan otomatis dihapus
           beserta semua foto dan datanya.
         </p>
 

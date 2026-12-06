@@ -344,31 +344,40 @@ footer{text-align:center;padding:2rem;color:var(--mute);font-size:.85rem;font-fa
 #cover.has-photo .cover-panel:nth-child(1){background:transparent}
 
 /* burger menu */
-.menu-btn{position:fixed;top:calc(1rem + env(safe-area-inset-top,0px));left:1rem;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid var(--line,rgba(0,0,0,.15));background:var(--bg,var(--paper,#fff));color:var(--ink,#222);cursor:pointer;display:grid;place-items:center;padding:0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.menu-btn{position:fixed;top:calc(1rem + env(safe-area-inset-top,0px));left:1rem;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid var(--line,rgba(0,0,0,.16));background:var(--bg,#fff);color:var(--ink,#222);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 4px 18px rgba(0,0,0,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .menu-btn i,.menu-btn i::before,.menu-btn i::after{display:block;width:18px;height:2px;background:currentColor;border-radius:2px;content:"";transition:transform .25s,opacity .25s}
 .menu-btn i{position:relative}.menu-btn i::before{position:absolute;top:-6px;left:0}.menu-btn i::after{position:absolute;top:6px;left:0}
 .menu-btn[aria-expanded="true"] i{background:transparent}.menu-btn[aria-expanded="true"] i::before{top:0;transform:rotate(45deg)}.menu-btn[aria-expanded="true"] i::after{top:0;transform:rotate(-45deg)}
-.menu-nav{position:fixed;top:calc(4rem + env(safe-area-inset-top,0px));left:1rem;z-index:60;min-width:200px;max-width:min(280px,calc(100vw - 2rem));padding:.6rem;background:var(--bg,var(--paper,#fff));color:var(--ink,#222);border:1px solid var(--line,rgba(0,0,0,.15));border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.12)}
-.menu-nav[hidden]{display:none}
-.menu-nav a{display:block;padding:.55rem .75rem;border-radius:8px;text-decoration:none;color:inherit;font:500 .9rem/1.3 var(--sans,system-ui,sans-serif);letter-spacing:.01em}
-.menu-nav a:hover,.menu-nav a:focus-visible{background:var(--line,rgba(0,0,0,.08));color:var(--clay,var(--gold,var(--accent,var(--ink,#222))));outline:none}
+.menu-nav{position:fixed;top:calc(4rem + env(safe-area-inset-top,0px));left:1rem;z-index:60;min-width:200px;max-width:min(280px,calc(100vw - 2rem));padding:.6rem;background:var(--bg,#fff);color:var(--ink,#222);border:1px solid var(--line,rgba(0,0,0,.16));border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.22)}
+.menu-nav[hidden]{display:none}.menu-nav a{display:block;padding:.55rem .75rem;border-radius:8px;text-decoration:none;color:inherit;font:500 .9rem/1.3 var(--sans,system-ui,sans-serif);letter-spacing:.01em}
+.menu-nav a:hover,.menu-nav a:focus-visible{background:var(--bg2,var(--bg,#f0f0f0));color:var(--gold,var(--clay,var(--accent,var(--ink,#222))));outline:none}
 body.locked .menu-btn,body.locked .menu-nav{display:none!important}
+
 @media(max-width:480px){.menu-nav{left:.75rem;right:.75rem;max-width:none}}
 @media print{.menu-btn,.menu-nav{display:none!important}}
+
+#thx{max-width:none;background:var(--bg,var(--paper,#fff));color:var(--ink,#222);padding:clamp(4rem,10vw,7rem) 1.5rem;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem}
+#thx .eb{margin:0}
+#thx h2{margin:0;color:var(--ink,#222);font:400 clamp(3rem,13vw,4.6rem) var(--sans,system-ui,sans-serif);line-height:1.1}
+#thx #tt{max-width:36rem;margin:0;line-height:1.8;font-size:clamp(.95rem,2.4vw,1.05rem);text-wrap:balance}
 
 /* dock menu */
 #dock{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(.8rem + env(safe-area-inset-bottom,0px));display:flex;gap:.15rem;max-width:calc(100% - 1rem);overflow-x:auto;background:var(--bg,var(--paper,#fff));border:1px solid var(--line,rgba(0,0,0,.12));padding:.35rem;border-radius:99px;box-shadow:0 8px 28px rgba(0,0,0,.2);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #dock::-webkit-scrollbar{display:none}
-#dock[hidden]{display:none}
+#dock[hidden]{display:flex!important}
 #dock a{font:500 .6rem var(--sans,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;padding:.6rem .75rem;border-radius:99px;color:var(--ink,#222);text-decoration:none;white-space:nowrap}
 #dock a.on{background:var(--clay,var(--gold,var(--accent,var(--mocha,var(--ink,#222)))));color:var(--bg,#fff)}
-body.locked #dock{display:none!important}
 body.has-dock{padding-bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
 @media(max-width:480px){#dock a{padding:.55rem .6rem;letter-spacing:.05em}}
 @media print{#dock{display:none!important}}
+
+/* nav mode (baked per design): show only the burger or only the dock */
+body[data-nav="burger"] #dock{display:none!important}
+body[data-nav="burger"].has-dock{padding-bottom:0!important}
+body[data-nav="dock"] #menuBtn{display:none!important}
 </style>
 </head>
-<body class="locked">
+<body class="locked" data-nav="dock">
 
 <button id="music" aria-label="Music">
   <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -376,16 +385,15 @@ body.has-dock{padding-bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
 
 <button id="menuBtn" class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menuNav"><i></i></button>
 <nav id="menuNav" class="menu-nav" hidden>
-  <a href="#hero" data-mid="hero"><span data-mnav="hero" data-id="Beranda" data-en="Home">Beranda</span></a>
-  <a href="#intro" data-mid="intro"><span data-mnav="intro" data-id="Cerita" data-en="Story">Cerita</span></a>
-  <a href="#details" data-mid="details"><span data-mnav="details" data-id="Acara" data-en="Details">Acara</span></a>
-  <a href="#gallery" data-mid="gallery"><span data-mnav="gallery" data-id="Galeri" data-en="Gallery">Galeri</span></a>
-  <a href="#film" data-mid="film"><span data-mnav="film" data-id="Film" data-en="Film">Film</span></a>
-  <a href="#album" data-mid="album"><span data-mnav="album" data-id="Album" data-en="Album">Album</span></a>
-  <a href="#closing" data-mid="closing"><span data-mnav="closing" data-id="RSVP" data-en="RSVP">RSVP</span></a>
-  <a href="#wishes" data-mid="wishes"><span data-mnav="wishes" data-id="Ucapan" data-en="Wishes">Ucapan</span></a>
-  <a href="#gift" data-mid="gift"><span data-mnav="gift" data-id="Hadiah" data-en="Gift">Hadiah</span></a>
+<a href="#hero" data-mid="hero"><span data-mnav="hero" data-id="Beranda" data-en="Home">Beranda</span></a>
+<a href="#intro" data-mid="intro"><span data-mnav="intro" data-id="Perkenalan" data-en="Intro">Perkenalan</span></a>
+<a href="#details" data-mid="details"><span data-mnav="details" data-id="Acara" data-en="Event">Acara</span></a>
+<a href="#gallery" data-mid="gallery"><span data-mnav="gallery" data-id="Galeri" data-en="Gallery">Galeri</span></a>
+<a href="#closing" data-mid="closing"><span data-mnav="closing" data-id="Konfirmasi" data-en="RSVP">Konfirmasi</span></a>
+<a href="#wishes" data-mid="wishes"><span data-mnav="wishes" data-id="Ucapan" data-en="Wishes">Ucapan</span></a>
+<a href="#gift" data-mid="gift"><span data-mnav="gift" data-id="Hadiah" data-en="Gift">Hadiah</span></a>
 </nav>
+
 <nav id="dock" class="dock" hidden></nav>
 <button id="lang" aria-label="Switch language">EN</button>
 
@@ -523,6 +531,7 @@ body.has-dock{padding-bottom:calc(4.6rem + env(safe-area-inset-bottom,0px))}
 
 <section id="wishes" class="rv" hidden><h2 data-t="wh">Wishes</h2><div id="wl"></div></section>
 <section id="gift" class="rv"><h2 data-t="gf">Wedding gift</h2><p data-t="gfp">Your presence is the greatest gift. If you would also like to send a gift, you can transfer to the account below.</p><div id="giftlist"></div></section>
+<section id="thx" class="full"><p class="eb">Thank You</p><h2 id="tn">Amara &amp; Dewa</h2><p id="tt">It would be our pleasure and honor if you could attend and give us your blessing.</p></section>
 <footer>Amara &amp; Dewa · 2027</footer>
 
 <script>
@@ -650,10 +659,9 @@ const start=()=>{if(started||!('IntersectionObserver'in window))return;started=t
 const links=[...d.querySelectorAll('a')];
 const ob=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;links.forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;a.classList.toggle('on',on);if(on){const left=a.offsetLeft-(d.clientWidth-a.offsetWidth)/2;if(d.scrollTo)d.scrollTo({left:left,behavior:'smooth'})}})}),{rootMargin:'-45% 0px -45% 0px'});
 document.querySelectorAll('section[id]').forEach(s=>ob.observe(s))};
-const show=()=>{const locked=document.body.classList.contains('locked');d.hidden=locked;document.body.classList.toggle('has-dock',!locked);if(!locked)start()};
+const show=()=>{d.hidden=false;document.body.classList.add('has-dock');start()};
 build();show();
 new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-new MutationObserver(show).observe(document.body,{attributes:true,attributeFilter:['class']});
 })();
 parse();
 </script>

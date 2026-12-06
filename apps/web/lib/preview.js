@@ -51,9 +51,10 @@ function assetsFromContent(content) {
  * @param {string} input.design  design id, e.g. '01-editorial-mocha'
  * @param {object} input.content stored draft content (jsonb)
  * @param {string} [input.slug]  slug baked into the page (affects the URL, not contents)
+ * @param {boolean} [input.preview] owner/builder preview (sample wishes may show)
  * @returns {{ html:string, miss: string[] }}
  */
-export function buildInvitationHtml({ design, content, slug = '' }) {
+export function buildInvitationHtml({ design, content, slug = '', preview = false }) {
   const normalized = normalizeContent(content);
   // Never leak the template's sample couple into a user's preview.
   const names = normalized.names.map((n, i) => n.trim() || (i === 0 ? 'Partner 1' : 'Partner 2'));
@@ -63,6 +64,7 @@ export function buildInvitationHtml({ design, content, slug = '' }) {
     dateISO: normalized.dateISO,
     venue: normalized.venue,
     schedule: normalized.schedule,
+    events: normalized.events,
     dress: normalized.dress,
     story: normalized.story,
     captions: normalized.captions,
@@ -93,8 +95,9 @@ export function buildInvitationHtml({ design, content, slug = '' }) {
     '<script>' +
     `window.APP_CONFIG = {` +
     `\n  SUPABASE_URL: ${JSON.stringify(process.env.SUPABASE_URL || '')},` +
-    `\n  SUPABASE_ANON_KEY: ${JSON.stringify(process.env.SUPABASE_ANON_KEY || '')},` +
-    `\n  SLUG: ${JSON.stringify(slug)}` +
+    `\n  SUPABASE_ANON_KEY: ${JSON.stringify(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '')},` +
+    `\n  SLUG: ${JSON.stringify(slug)},` +
+    `\n  PREVIEW: ${preview ? 'true' : 'false'}` +
     '\n};</script>';
   const withConfig = html.replace('<script src="config.js"></script>', () => configScript);
 
