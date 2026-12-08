@@ -62,6 +62,7 @@ export async function GET(request) {
   const content = normalizeContent({
     version: 1,
     names: [q('bride').trim() || 'Partner 1', q('groom').trim() || 'Partner 2'],
+    nicknames: [q('brideNick').trim(), q('groomNick').trim()],
     dateISO: buildDateISO(q('date'), q('time') || '10:00'),
     venue: { name: q('venueName'), address: q('venueAddress'), mapsUrl: q('venueMaps') },
     schedule: { ceremony: q('ceremony'), reception: q('reception') },

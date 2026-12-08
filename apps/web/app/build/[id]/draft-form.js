@@ -30,6 +30,8 @@ function savedTime(value) {
 const FORM_KEYS = [
   'bride',
   'groom',
+  'brideNick',
+  'groomNick',
   'date',
   'time',
   'locale',
@@ -104,6 +106,8 @@ const formValuesFromContent = (c) => {
   const values = {
     bride: c.names[0] || '',
     groom: c.names[1] || '',
+    brideNick: (c.nicknames && c.nicknames[0]) || '',
+    groomNick: (c.nicknames && c.nicknames[1]) || '',
     date: date || '',
     time: time || '',
     locale: c.locale || 'id',
@@ -404,13 +408,13 @@ export default function DraftForm({ wedding, content }) {
         <section className="card">
           <div className="section-title">
             <h2>Mempelai</h2>
-            <span>Nama mempelai wajib diisi</span>
+            <span>Nama lengkap untuk perkenalan, nama panggilan untuk cover &amp; penutup</span>
           </div>
 
           <div className="stack">
             <div className="row">
               <div className="field">
-                <label htmlFor="bride">Mempelai wanita</label>
+                <label htmlFor="bride">Nama lengkap mempelai wanita</label>
                 <input
                   id="bride"
                   name="bride"
@@ -423,7 +427,7 @@ export default function DraftForm({ wedding, content }) {
               </div>
 
               <div className="field">
-                <label htmlFor="groom">Mempelai pria</label>
+                <label htmlFor="groom">Nama lengkap mempelai pria</label>
                 <input
                   id="groom"
                   name="groom"
@@ -433,6 +437,30 @@ export default function DraftForm({ wedding, content }) {
                   aria-invalid={errors.groom ? 'true' : undefined}
                 />
                 <FieldError message={errors.groom} />
+              </div>
+            </div>
+
+            <div className="row">
+              <div className="field">
+                <label htmlFor="brideNick">Nama panggilan mempelai wanita</label>
+                <input
+                  id="brideNick"
+                  name="brideNick"
+                  defaultValue={(content.nicknames && content.nicknames[0]) || ''}
+                  maxLength={40}
+                  placeholder="Contoh: Juni"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="groomNick">Nama panggilan mempelai pria</label>
+                <input
+                  id="groomNick"
+                  name="groomNick"
+                  defaultValue={(content.nicknames && content.nicknames[1]) || ''}
+                  maxLength={40}
+                  placeholder="Contoh: Yenro"
+                />
               </div>
             </div>
 

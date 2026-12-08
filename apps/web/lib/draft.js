@@ -270,9 +270,11 @@ export function normalizeContent(raw) {
         reception: cleanTime(schedule.reception),
       };
 
+  const nicknames = Array.isArray(c.nicknames) ? c.nicknames : [];
   return {
     version: 1,
     names: [cleanLine(names[0], 60), cleanLine(names[1], 60)],
+    nicknames: [cleanLine(nicknames[0], 40), cleanLine(nicknames[1], 40)],
     dateISO: text(c.dateISO),
     venue: venueOut,
     schedule: scheduleOut,
@@ -374,6 +376,8 @@ export function draftFromForm(formData) {
 
   const bride = cleanLine(formData.get('bride'), 60);
   const groom = cleanLine(formData.get('groom'), 60);
+  const brideNick = cleanLine(formData.get('brideNick'), 40);
+  const groomNick = cleanLine(formData.get('groomNick'), 40);
   if (!bride) errors.bride = 'Enter the first partner’s name.';
   if (!groom) errors.groom = 'Enter the second partner’s name.';
 
@@ -394,6 +398,7 @@ export function draftFromForm(formData) {
   const content = {
     version: 1,
     names: [bride, groom],
+    nicknames: [brideNick, groomNick],
     dateISO,
     ...(() => {
       const hasNewEvents =
