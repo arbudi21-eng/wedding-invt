@@ -14,13 +14,12 @@ const nextConfig = {
   },
   experimental: {
     serverActions: {
-      // 40 MB cap lets a small video reach the upload action.
-      bodySizeLimit: '40mb',
+      // Allow larger uploads through the fallback direct-upload action.
+      bodySizeLimit: '100mb',
     },
     // The proxy clones and buffers request bodies before they reach the
     // action; its own default cap is 10 MB and it silently truncates.
-    // Video uploads need the full 40 MB + overhead.
-    proxyClientMaxBodySize: '45mb',
+    proxyClientMaxBodySize: '105mb',
   },
 };
 

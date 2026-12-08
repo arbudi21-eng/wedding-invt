@@ -69,11 +69,10 @@ function extensionOf(name) {
   return match ? match[1] : '';
 }
 
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 40 * 1024 * 1024;
-// A 4–5 minute high-bitrate song or a WAV can exceed 12 MB. Keep the cap
-// under the Supabase free-tier 50 MB upload limit but generous for music.
-const MAX_AUDIO_BYTES = 30 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+// A 4-5 minute high-bitrate song or a WAV can exceed 12 MB. Keep generous for music.
+const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 
 function friendlyStorageError(error) {
   const raw = String(error?.message || '');
@@ -121,10 +120,10 @@ function unsupportedTypeError(kind) {
 
 function tooLargeError(kind) {
   return kind === 'video'
-    ? 'Video lebih besar dari 40 MB.'
+    ? 'Video lebih besar dari 100 MB.'
     : kind === 'audio'
-      ? 'Berkas musik lebih besar dari 30 MB.'
-      : 'Gambar lebih besar dari 8 MB.';
+      ? 'Berkas musik lebih besar dari 50 MB.'
+      : 'Gambar lebih besar dari 20 MB.';
 }
 
 /** Apply an uploaded file's public URL to the invitation content. */

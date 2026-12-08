@@ -790,7 +790,7 @@ ok(
   'audio uploads fall back to the filename extension when MIME is missing'
 );
 ok(
-  photosAction.includes('const MAX_AUDIO_BYTES = 30 * 1024 * 1024'),
+  photosAction.includes('const MAX_AUDIO_BYTES = 50 * 1024 * 1024'),
   'a full-length song fits under the music size cap'
 );
 ok(
@@ -802,7 +802,7 @@ ok(
   'the file picker offers the formats the server accepts'
 );
 ok(
-  assetUpload.includes('Berkas musik lebih besar dari 30 MB.'),
+  photosAction.includes('Berkas musik lebih besar dari 50 MB.'),
   'the picker rejects oversized songs before the upload starts'
 );
 ok(
