@@ -4,6 +4,12 @@ import { useRef, useState, useTransition } from 'react';
 import { prepareAssetUpload, saveAssetUrl, removeAsset } from '@/app/actions/photos';
 import { compressImage } from '@/lib/image';
 
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+// Allow a larger raw image to be picked; we compress/resize it before upload.
+const MAX_IMAGE_PICK_BYTES = 40 * 1024 * 1024;
+
 export default function AssetUpload({
   weddingId,
   slot,
@@ -78,28 +84,44 @@ export default function AssetUpload({
     if (!picked) return;
     setError('');
 
-    const maxBytes =
-      kind === 'video'
-        ? 40 * 1024 * 1024
-        : kind === 'audio'
-          ? 30 * 1024 * 1024
-          : 8 * 1024 * 1024;
-    if (picked.size > maxBytes) {
-      setError(
-        kind === 'video'
-          ? 'Video lebih besar dari 40 MB.'
-          : kind === 'audio'
-            ? 'Berkas musik lebih besar dari 30 MB.'
-            : 'Gambar lebih besar dari 8 MB.'
-      );
+    // For video/audio we can only check size (no browser compression here).
+    if (kind === 'video' && picked.size > MAX_VIDEO_BYTES) {
+      setError('Video lebih besar dari 50 MB.');
+      return;
+    }
+    if (kind === 'audio' && picked.size > MAX_AUDIO_BYTES) {
+      setError('Berkas musik lebih besar dari 20 MB.');
+      return;
+    }
+    // Images get compressed/resized before upload; reject only absurdly large raw files.
+    if (kind === 'image' && picked.size > MAX_IMAGE_PICK_BYTES) {
+      setError('Gambar terlalu besar untuk diproses. Coba foto di bawah 40 MB.');
       return;
     }
 
     startTransition(async () => {
       try {
-        // Shrink phone photos (often > 8 MB) to fit under the upload cap.
+        // Shrink/resize photos before upload for web delivery.
         // Audio and video pass through untouched.
-        const file = await compressImage(picked);
+        const file = kind === 'image' ? await compressImage(picked) : picked;
+
+        const maxBytes =
+          kind === 'video'
+            ? MAX_VIDEO_BYTES
+            : kind === 'audio'
+              ? MAX_AUDIO_BYTES
+              : MAX_IMAGE_BYTES;
+        if (file.size > maxBytes) {
+          setError(
+            kind === 'video'
+              ? 'Video lebih besar dari 50 MB.'
+              : kind === 'audio'
+                ? 'Berkas musik lebih besar dari 20 MB.'
+                : 'Gambar masih terlalu besar setelah dikompres. Coba foto lain.'
+          );
+          return;
+        }
+
         const url = await uploadDirect(file);
 
         setPicked(null);
@@ -145,7 +167,7 @@ export default function AssetUpload({
             <img className="asset-upload-thumb" src={previewSrc} alt="" />
           ) : (
             <span className="inline-note" style={{ margin: 0 }}>
-              {kind === 'audio' ? 'Musik tersimpan ✓' : 'Video tersimpan ✓'}
+              {kind === 'audio' ? 'Musik tersimpan' : 'Video tersimpan'}
             </span>
           )
         ) : (
@@ -173,10 +195,10 @@ export default function AssetUpload({
           {picked
             ? picked.name.slice(0, 40)
             : kind === 'image'
-              ? 'Pilih foto…'
+              ? 'Pilih foto...'
               : kind === 'audio'
-                ? 'Pilih berkas musik…'
-                : 'Pilih video…'}
+                ? 'Pilih berkas musik...'
+                : 'Pilih video...'}
         </label>
         <button
           className="button small secondary"
@@ -184,7 +206,7 @@ export default function AssetUpload({
           onClick={upload}
           disabled={busy || !picked}
         >
-          {busy ? 'Memproses…' : 'Unggah'}
+          {busy ? 'Memproses...' : 'Unggah'}
         </button>
       </div>
 
@@ -192,7 +214,7 @@ export default function AssetUpload({
 
       {currentUrl ? (
         <button className="link-button asset-remove" type="button" onClick={remove} disabled={busy}>
-          {busy ? 'Menghapus…' : 'Hapus'}
+          {busy ? 'Menghapus...' : 'Hapus'}
         </button>
       ) : null}
     </div>

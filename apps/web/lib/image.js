@@ -1,55 +1,74 @@
-// Client-side image compression.
+// Client-side image compression/resize before upload.
 //
-// Photos straight from a phone are often 6–15 MB; the upload action caps at
-// 8 MB. Instead of rejecting the user's photo we shrink it here: cap the
-// longest edge, then re-encode as WebP/JPEG with decreasing quality until the
-// file is under the target ceiling. GIFs pass through untouched (re-encoding
-// would destroy the animation).
+// Wedding photos from phones are often large (5-15 MB, 4000-6000px). We shrink
+// them for web delivery: cap the longest edge, then re-encode as JPEG/WebP at
+// good quality. This keeps visual quality while cutting size a lot.
+// GIFs pass through untouched (re-encoding would break animation).
 
-export async function compressImage(file, { maxDim = 2560, maxBytes = 4 * 1024 * 1024 } = {}) {
+const DEFAULT_MAX_DIM = 2000;
+const DEFAULT_MAX_BYTES = 10 * 1024 * 1024; // hard upload cap (keep well under bucket limit)
+const TARGET_BYTES = 1.5 * 1024 * 1024;    // aim for a web-friendly size
+
+export async function compressImage(
+  file,
+  { maxDim = DEFAULT_MAX_DIM, maxBytes = DEFAULT_MAX_BYTES, targetBytes = TARGET_BYTES } = {}
+) {
   if (!file || !file.type || !file.type.startsWith('image/')) return file;
   if (file.type === 'image/gif') return file;
-  if (file.size <= maxBytes) return file;
-
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file;
 
   let bitmap = null;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    return file;
+    return file; // unsupported format (e.g. some HEIC) — upload original
   }
 
   try {
-    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const srcW = bitmap.width;
+    const srcH = bitmap.height;
+    const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+    const width = Math.max(1, Math.round(srcW * scale));
+    const height = Math.max(1, Math.round(srcH * scale));
+    const needsResize = scale < 1;
+    const needsCompress = file.size > targetBytes;
+
+    // Already small enough in pixels and bytes — keep original.
+    if (!needsResize && !needsCompress) return file;
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
     ctx.drawImage(bitmap, 0, 0, width, height);
 
+    // JPEG is safest for photos (wide compatibility). Use WebP when the source
+    // was WebP/PNG to preserve alpha-capable format choice.
     const prefersAlpha = /png|webp/i.test(file.type);
     const type = prefersAlpha ? 'image/webp' : 'image/jpeg';
-    const quality = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
+    const qualities = [0.88, 0.82, 0.76, 0.7, 0.62, 0.54, 0.46, 0.38];
 
-    for (const q of quality) {
+    let best = null;
+    for (const q of qualities) {
       // eslint-disable-next-line no-await-in-loop
       const blob = await canvasToBlob(canvas, type, q);
-      if (blob && blob.size <= maxBytes) {
-        return new File([blob], renamed(file.name, type), { type, lastModified: Date.now() });
-      }
+      if (!blob) continue;
+      best = blob;
+      if (blob.size <= targetBytes) break;
     }
 
-    // Last resort: smallest quality even if slightly over the target —
-    // still better than rejecting the user's photo outright.
-    const blob = await canvasToBlob(canvas, type, 0.25);
-    if (blob) {
-      return new File([blob], renamed(file.name, type), { type, lastModified: Date.now() });
+    // Last resort for very large images: smallest quality.
+    if (best && best.size > maxBytes) {
+      const blob = await canvasToBlob(canvas, type, 0.3);
+      if (blob) best = blob;
     }
-    return file;
+
+    if (!best) return file;
+    // Never make it worse.
+    if (best.size >= file.size && !needsResize) return file;
+
+    return new File([best], renamed(file.name, type), { type, lastModified: Date.now() });
   } finally {
     if (bitmap && typeof bitmap.close === 'function') bitmap.close();
   }
