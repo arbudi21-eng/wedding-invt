@@ -68,10 +68,12 @@ export async function GET(request) {
     schedule: { ceremony: q('ceremony'), reception: q('reception') },
     ...(events ? { events } : {}),
     dress: { en: q('dressEn'), id: q('dressId') },
-    story: {
-      en: q('storyEn').split('\n').map((s) => s.trim()).filter(Boolean),
-      id: q('storyId').split('\n').map((s) => s.trim()).filter(Boolean),
-    },
+  story: {
+    en: q('storyEn').split('\n').map((s) => s.trim()).filter(Boolean),
+    id: q('storyId').split('\n').map((s) => s.trim()).filter(Boolean),
+    titleEn: q('storyTitleEn').split('\n').map((s) => s.trim()),
+    titleId: q('storyTitleId').split('\n').map((s) => s.trim()),
+  },
     captions: {
       en: q('capsEn').split('\n').map((s) => s.trim()).filter(Boolean),
       id: q('capsId').split('\n').map((s) => s.trim()).filter(Boolean),
@@ -283,6 +285,7 @@ export async function GET(request) {
   };
   wireIndexed('.sp', 'storyId', 'sp');
   wireIndexed('.cp', 'capsId', 'cp');
+  wireIndexed('.stitle', 'storyTitleId', 'st');
 
   // ── Photo slots: overlay a "Ganti foto" button on every slot; clicking
   //    picks a file and posts it to the parent (structured clone). ──

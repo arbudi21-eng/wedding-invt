@@ -10,6 +10,13 @@ const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 // Allow a larger raw image to be picked; we compress/resize it before upload.
 const MAX_IMAGE_PICK_BYTES = 40 * 1024 * 1024;
 
+function fmtBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+  return `${n} B`;
+}
+
 export default function AssetUpload({
   weddingId,
   slot,
@@ -17,16 +24,21 @@ export default function AssetUpload({
   kind = 'image',
   currentUrl,
   onUploaded,
+  onCompressed,
 }) {
   const [picked, setPicked] = useState(null);
   const [localPreview, setLocalPreview] = useState('');
   const [error, setError] = useState('');
   const [busy, startTransition] = useTransition();
+  const [status, setStatus] = useState(''); // '', 'compressing', 'uploading'
+  const [result, setResult] = useState(null); // { before, after, name }
   const fileRef = useRef(null);
 
   const onFileChange = (event) => {
     const file = event.target.files?.[0];
     setError('');
+    setResult(null);
+    setStatus('');
     if (!file) {
       setPicked(null);
       setLocalPreview('');
@@ -101,10 +113,20 @@ export default function AssetUpload({
 
     startTransition(async () => {
       try {
-        // Shrink/resize photos before upload for web delivery.
-        // Audio and video pass through untouched.
-        const file = kind === 'image' ? await compressImage(picked) : picked;
+        let file = picked;
+        let report = null;
 
+        if (kind === 'image') {
+          setStatus('compressing');
+          const before = picked.size;
+          file = await compressImage(picked);
+          const after = file.size;
+          report = { slot, name: picked.name, before, after };
+          setResult(report);
+          if (typeof onCompressed === 'function') onCompressed(report);
+        }
+
+        setStatus('uploading');
         const maxBytes =
           kind === 'video'
             ? MAX_VIDEO_BYTES
@@ -119,6 +141,7 @@ export default function AssetUpload({
                 ? 'Berkas musik lebih besar dari 20 MB.'
                 : 'Gambar masih terlalu besar setelah dikompres. Coba foto lain.'
           );
+          setStatus('');
           return;
         }
 
@@ -128,10 +151,12 @@ export default function AssetUpload({
         setLocalPreview('');
         if (fileRef.current) fileRef.current.value = '';
         onUploaded(slot, url || '');
+        setStatus('');
       } catch (cause) {
         // Keep failures inline. An uncaught rejection in an async transition
         // bubbles to the route error boundary and replaces the whole studio.
         setError(cause?.message || 'Gagal mengunggah. Coba lagi.');
+        setStatus('');
       }
     });
   };
@@ -156,6 +181,9 @@ export default function AssetUpload({
   };
 
   const previewSrc = localPreview || currentUrl || '';
+  const savedPct = result && result.before > 0
+    ? Math.max(0, Math.round((1 - result.after / result.before) * 100))
+    : 0;
 
   return (
     <div className="asset-upload">
@@ -206,9 +234,24 @@ export default function AssetUpload({
           onClick={upload}
           disabled={busy || !picked}
         >
-          {busy ? 'Memproses...' : 'Unggah'}
+          {busy
+            ? (status === 'compressing' ? 'Mengompres...' : 'Mengunggah...')
+            : 'Unggah'}
         </button>
       </div>
+
+      {busy && status === 'compressing' ? (
+        <p className="inline-note" style={{ margin: 0 }}>
+          Mengompres foto...
+        </p>
+      ) : null}
+
+      {result ? (
+        <p className="inline-note" style={{ margin: 0 }}>
+          {fmtBytes(result.before)} → {fmtBytes(result.after)}
+          {savedPct > 0 ? ` (hemat ${savedPct}%)` : ' (sudah optimal)'}
+        </p>
+      ) : null}
 
       {error ? <p className="field-error" style={{ margin: 0 }}>{error}</p> : null}
 

@@ -198,6 +198,8 @@ export function normalizeContent(raw) {
   const womanId = object(object(cpl.woman).id);
   const storyEn = stringList(story.en);
   const storyId = stringList(story.id);
+  const storyTitleEn = stringList(story.titleEn || (story.titles && story.titles.en));
+  const storyTitleId = stringList(story.titleId || (story.titles && story.titles.id));
   const capsEn = stringList(captions.en);
   const capsId = stringList(captions.id);
   const dressEn = cleanMultiline(dress.en, 600);
@@ -286,6 +288,8 @@ export function normalizeContent(raw) {
     story: {
       en: mirror(storyEn, storyId),
       id: mirror(storyId, storyEn),
+      titleEn: mirror(storyTitleEn, storyTitleId),
+      titleId: mirror(storyTitleId, storyTitleEn),
     },
     captions: {
       en: mirror(capsEn, capsId),
@@ -478,7 +482,14 @@ export function draftFromForm(formData) {
     story: (() => {
       const en = cleanLines(formData.get('storyEn'));
       const id = cleanLines(formData.get('storyId'));
-      return { en: en.length ? en : id, id: id.length ? id : en };
+      const titleEn = cleanLines(formData.get('storyTitleEn'));
+      const titleId = cleanLines(formData.get('storyTitleId'));
+      return {
+        en: en.length ? en : id,
+        id: id.length ? id : en,
+        titleEn: titleEn.length ? titleEn : titleId,
+        titleId: titleId.length ? titleId : titleEn,
+      };
     })(),
     captions: (() => {
       const en = cleanLines(formData.get('capsEn'), 6);

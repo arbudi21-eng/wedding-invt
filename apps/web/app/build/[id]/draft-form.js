@@ -78,6 +78,7 @@ const EDITED_KEYS = [
   'dressId',
   'giftMessageId',
   'storyId',
+  'storyTitleId',
   'capsId',
 ];
 
@@ -95,6 +96,7 @@ const editedFromContent = (c) => ({
   dressId: c.dress.id,
   giftMessageId: c.text.giftMessage.id,
   storyId: c.story.id.join('\n'),
+  storyTitleId: (c.story.titleId || []).join('\n'),
   capsId: c.captions.id.join('\n'),
 });
 
@@ -214,6 +216,21 @@ export default function DraftForm({ wedding, content }) {
     story: Array.isArray(content.photos.story) ? content.photos.story : [],
     album: Array.isArray(content.photos.album) ? content.photos.album : [],
   }));
+
+  const [compressReports, setCompressReports] = useState({});
+  const onCompressed = (report) => {
+    const key = `${report.slot}:${report.name}:${report.before}`;
+    setCompressReports((prev) => ({ ...prev, [key]: report }));
+  };
+  const compressList = Object.values(compressReports);
+  const compressTotalBefore = compressList.reduce((s, r) => s + (r.before || 0), 0);
+  const compressTotalAfter = compressList.reduce((s, r) => s + (r.after || 0), 0);
+  const fmtBytes = (bytes) => {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+    return `${n} B`;
+  };
   const [videoSrc, setVideoSrc] = useState(content.video.src || '');
   const [musicUrl, setMusicUrl] = useState(content.music?.url || '');
   const photosRef = useRef(photos);
@@ -584,9 +601,9 @@ export default function DraftForm({ wedding, content }) {
           </div>
 
           <div className="upload-grid">
-            <AssetUpload weddingId={wedding.id} slot="cover" label="Foto sampul" currentUrl={photos.cover} onUploaded={setUpload} />
-            <AssetUpload weddingId={wedding.id} slot="man" label="Potret mempelai pria" currentUrl={photos.man} onUploaded={setUpload} />
-            <AssetUpload weddingId={wedding.id} slot="woman" label="Potret mempelai wanita" currentUrl={photos.woman} onUploaded={setUpload} />
+            <AssetUpload weddingId={wedding.id} slot="cover" label="Foto sampul" currentUrl={photos.cover} onUploaded={setUpload} onCompressed={onCompressed} />
+            <AssetUpload weddingId={wedding.id} slot="man" label="Potret mempelai pria" currentUrl={photos.man} onUploaded={setUpload} onCompressed={onCompressed} />
+            <AssetUpload weddingId={wedding.id} slot="woman" label="Potret mempelai wanita" currentUrl={photos.woman} onUploaded={setUpload} onCompressed={onCompressed} />
             {storySlots.map((index) => (
               <AssetUpload
                 key={`story-${index}`}
@@ -594,7 +611,7 @@ export default function DraftForm({ wedding, content }) {
                 slot={`story${index}`}
                 label={`Foto momen ${index + 1}`}
                 currentUrl={photos.story[index] || ''}
-                onUploaded={setUpload}
+                onUploaded={setUpload} onCompressed={onCompressed}
               />
             ))}
             {albumSlots.map((index) => (
@@ -604,10 +621,16 @@ export default function DraftForm({ wedding, content }) {
                 slot={`album${index}`}
                 label={`Foto galeri ${index + 1}`}
                 currentUrl={photos.album[index] || ''}
-                onUploaded={setUpload}
+                onUploaded={setUpload} onCompressed={onCompressed}
               />
             ))}
           </div>
+          {compressList.length > 0 ? (
+            <p className="inline-note" style={{ marginBottom: 0 }}>
+              <strong>Kompresi:</strong> {compressList.length} foto • {fmtBytes(compressTotalBefore)} → {fmtBytes(compressTotalAfter)}
+              {compressTotalBefore > 0 ? ` (hemat ${Math.max(0, Math.round((1 - compressTotalAfter / compressTotalBefore) * 100))}%)` : ''}
+            </p>
+          ) : null}
           <p className="inline-note" style={{ marginBottom: 0 }}>
             Klik <strong>Ganti foto</strong> langsung di pratinjau besar untuk mengganti foto —
             atau unggah lewat tombol di sini. Tersimpan otomatis ke pratinjau; klik tombol simpan
@@ -638,7 +661,7 @@ export default function DraftForm({ wedding, content }) {
               label="Berkas video (opsional, diputar inline)"
               kind="video"
               currentUrl={videoSrc}
-              onUploaded={setUpload}
+              onUploaded={setUpload} onCompressed={onCompressed}
             />
 
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
@@ -680,7 +703,7 @@ export default function DraftForm({ wedding, content }) {
               label="Atau unggah berkas musik (MP3, M4A, OGG, WAV)"
               kind="audio"
               currentUrl={musicUrl}
-              onUploaded={setUpload}
+              onUploaded={setUpload} onCompressed={onCompressed}
             />
           </div>
         </section>
